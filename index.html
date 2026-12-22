@@ -60,6 +60,7 @@ nav button[aria-current=page]{color:var(--acc);font-weight:700}
 .day .dots i{width:6px;height:6px;border-radius:50%}
 .day.per{box-shadow:inset 0 -4px 0 var(--acc)}
 .day.pred{box-shadow:inset 0 -4px 0 rgba(255,79,109,.35)}
+.day.fer::after{content:'';position:absolute;top:5px;right:5px;width:6px;height:6px;border-radius:50%;background:var(--teal)}
 .sec{margin-top:18px}
 .sec>h3{font-size:18px;font-weight:800;margin-bottom:8px;display:flex;align-items:center;gap:8px}
 .sec>h3 span{flex:1}
@@ -95,6 +96,20 @@ label.f{display:block;margin-bottom:12px}
 label.f>span{display:block;font-size:14px;font-weight:700;margin-bottom:5px}
 input,select,textarea{width:100%;min-height:48px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);padding:10px 12px;font-size:16px}
 textarea{min-height:80px;resize:vertical}
+input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;height:48px;line-height:24px;text-align:start}
+input::-webkit-date-and-time-value{text-align:start;min-height:24px}
+.two>*{min-width:0;overflow:hidden}
+.calc{font-size:14px;color:var(--teal);font-weight:700;margin:-4px 0 12px}
+.sub{background:var(--panel);border-radius:16px;padding:14px;margin-bottom:10px}
+.sub h4{margin:0;font-size:18px;font-weight:800;display:flex;gap:8px;align-items:center}
+.sub h4 span{flex:1}
+.ev{display:flex;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line);width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:start}
+.ev .grow{flex:1}
+.grade{font-size:20px;font-weight:800;min-width:44px;text-align:end}
+.ask{background:var(--acc);color:#fff;border-radius:16px;padding:14px;margin-bottom:10px}
+.ask input{background:#fff;color:#1d1b2e;border:0}
+.ask .btn{background:#fff;color:var(--acc)}
+.ask .btn.ghost{background:rgba(255,255,255,.2);color:#fff}
 input[type=color]{padding:4px;width:56px;flex:none}
 input[type=checkbox]{width:24px;min-height:24px;height:24px;accent-color:var(--acc)}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
@@ -134,6 +149,8 @@ dialog .x{width:44px;height:44px;border-radius:12px;border:0;background:var(--pa
 <nav><div id="nav">
   <button data-t="cal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Calendario</button>
   <button data-t="dia"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg>Mi día</button>
+  <button data-t="est"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5.5C4 4.7 4.7 4 5.5 4H11v16H5.5c-.8 0-1.5-.7-1.5-1.5z"/><path d="M20 5.5c0-.8-.7-1.5-1.5-1.5H13v16h5.5c.8 0 1.5-.7 1.5-1.5z"/></svg>Estudios</button>
+  <button data-t="mac" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 3v8a3 3 0 0 0 3 3v7M7 3v5M10 3v5M4 3v5a3 3 0 0 0 3 3"/><path d="M17 21V3c-2 1-3 4-3 7s1 4 3 4"/></svg>Comida</button>
   <button data-t="ami"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.3-5.5 6.5-5.5s5.7 2 6.5 5.5"/><circle cx="17" cy="9" r="2.6"/><path d="M17 14.5c2.4 0 4 1.6 4.6 4"/></svg>Amigos</button>
   <button data-t="aju"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>Ajustes</button>
 </div></nav>
@@ -187,15 +204,17 @@ function ensureInit(){
 }
 function save(kind,obj){ensureInit();put(kind==='day'?'day_'+obj.date:obj.id,{kind,...obj});pushShare()}
 function del(kind,id){put(kind==='day'?'day_'+id:id,null);pushShare()}
-const LIST={sec:'secs',cat:'cats',person:'people',event:'events',field:'fields'};
+const LIST={sec:'secs',cat:'cats',person:'people',event:'events',field:'fields',subject:'subjects',eval:'evals',food:'foods',meal:'meals'};
 function upsert(kind,obj){const a=S[LIST[kind]];const i=a.findIndex(x=>x.id===obj.id);i<0?a.push(obj):a[i]=obj;save(kind,obj)}
 function remove(kind,id){S[LIST[kind]]=S[LIST[kind]].filter(x=>x.id!==id);del(kind,id)}
 function setDay(d,obj){obj.date=d;S.days[d]=obj;save('day',obj)}
-function savePrefs(){put('prefs',{kind:'prefs',share:UI.share,allow:UI.allow,name:UI.myName});pushShare()}
+function savePrefs(){put('prefs',{kind:'prefs',share:UI.share,allow:UI.allow,name:UI.myName,gender:UI.gender||'',macros:!!UI.macros});pushShare()}
 function fromDocs(docs){
-  const N={init:false,secs:[],cats:[],people:[],events:[],days:{},fields:[]};
+  const N={init:false,secs:[],cats:[],people:[],events:[],days:{},fields:[],subjects:[],evals:[],study:null,foods:[],meals:[],mprof:null};
   docs.forEach(d=>{const o={...d};const k=o.kind;delete o.kind;
-    if(k==='meta')N.init=true;else if(k==='prefs'){UI.share=o.share||[];UI.allow=o.allow||[];UI.myName=o.name||''}
+    if(k==='meta')N.init=true;else if(k==='prefs'){UI.share=o.share||[];UI.allow=o.allow||[];UI.myName=o.name||'';UI.gender=o.gender||'';UI.macros=!!o.macros}
+    else if(k==='study')N.study=o;
+    else if(k==='mprof')N.mprof=o;
     else if(k==='day')N.days[o.date]=o;else if(LIST[k])N[LIST[k]].push(o)});
   if(!N.init){N.secs=DEF.secs.slice();N.cats=DEF.cats.slice()}
   return N;
@@ -213,7 +232,7 @@ const visSecs=()=>UI.vis||S.secs.map(s=>s.id);
 const cat=id=>S.cats.find(c=>c.id===id)||{name:'Sin etiqueta',color:'#8e8aa3'};
 const sec=id=>S.secs.find(s=>s.id===id)||{name:'Sin apartado'};
 const person=id=>S.people.find(p=>p.id===id)||{name:'?'};
-function eventsOn(d,all){const v=visSecs();return S.events.filter(e=>(all||v.includes(e.secId)||!S.secs.some(s=>s.id===e.secId))&&occurs(e,d)).sort((a,b)=>(a.time||'99').localeCompare(b.time||'99'))}
+function eventsOn(d,all){const v=visSecs();return S.events.concat(studyEvents(d)).filter(e=>(all||v.includes(e.secId)||!S.secs.some(s=>s.id===e.secId))&&occurs(e,d)).sort((a,b)=>(a.time||'99').localeCompare(b.time||'99'))}
 function occList(e,from,to){const r=[];for(let d=from;d<=to;d=addD(d,1))if(occurs(e,d))r.push(d);return r}
 
 /* ---------- regla y previsión ---------- */
@@ -230,16 +249,22 @@ function cycle(){
   return{starts,len,dur,last,next,known:lens.length};
 }
 function predicted(d,C){if(!C.next||S.days[d]?.period)return false;for(let k=0;k<3;k++){const s=addD(C.next,k*C.len);const n=diffD(s,d);if(n>=0&&n<C.dur)return true}return false}
+function fertile(d,C){if(!C.next)return false;for(let k=-1;k<3;k++){const o=addD(C.next,k*C.len-14);const n=diffD(o,d);if(n>=-5&&n<=1)return true}return false}
+function phase(d,C){if(!C.last)return null;let st=C.last;while(addD(st,C.len)<=d)st=addD(st,C.len);if(d<st)return null;const day=diffD(st,d)+1;const ov=C.len-14;
+  if(day<=C.dur||S.days[d]?.period)return{title:'Día '+day+' del ciclo · regla',text:'Es normal tener menos energía. Descansa, hidrátate y no te exijas de más con el deporte.'};
+  if(day>=ov-4&&day<=ov+1)return{title:'Día '+day+' del ciclo · días fértiles',text:'Estás cerca de la ovulación (estimada hacia el día '+ov+'). Suele ser cuando más energía hay.'};
+  if(day<ov)return{title:'Día '+day+' del ciclo · fase folicular',text:'La energía suele ir subiendo estos días: buen momento para entrenos fuertes.'};
+  return{title:'Día '+day+' del ciclo · fase lútea',text:'En los días previos a la regla puede haber más cansancio, antojos o cambios de humor.'}}
 function forecast(d){
   const C=cycle(),out=[];let score=0;
-  const sl=[1,2,3].map(k=>S.days[addD(d,-k)]?.sleep).filter(x=>x!=null&&x!=='').map(Number);
+  const sl=[0,1,2].map(k=>S.days[addD(d,-k)]).filter(x=>x&&x.sleep!=null&&x.sleep!=='').map(x=>Number(x.sleep)+Number(x.nap||0));
   if(sl.length){const a=sl.reduce((x,y)=>x+y,0)/sl.length;
     if(a<6){out.push('Has dormido poco ('+a.toFixed(1)+' h de media): es probable que estés cansada.');score-=2}
     else if(a>=7.5){out.push('Vienes descansada ('+a.toFixed(1)+' h de media).');score+=1}}
   for(const k of[1,2]){const p=addD(d,-k),dd=S.days[p];const h=Number(dd?.sport||0);
     const hard=eventsOn(p,true).some(e=>e.type==='entreno'||e.type==='partido');
     if(h>=1.5||hard){out.push((k===1?'Ayer':'Anteayer')+' entrenaste'+(h?' '+h+' h':'')+': puede que tengas agujetas.');score-=1;break}}
-  if(C.last||C.next){
+  if(showCycle()&&(C.last||C.next)){
     const ref=S.days[d]?.period?null:C.next;
     if(ref){const n=diffD(d,ref);if(n>=0&&n<=3){out.push('Te debería venir la regla '+(n===0?'hoy':n===1?'mañana':'en '+n+' días')+': quizá notes más cansancio o hinchazón.');score-=1}}
     const inP=S.days[d]?.period||predicted(d,C);
@@ -255,20 +280,22 @@ function forecast(d){
 
 /* ---------- vistas ---------- */
 function render(){
+  if(UI.tab==='mac'&&!UI.macros)UI.tab='cal';document.querySelector('#nav [data-t=mac]').hidden=!UI.macros;
   document.querySelectorAll('#nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.t===UI.tab?'page':'false'));
-  $('ttl').textContent={cal:'Calendario',dia:'Mi día',ami:'Amigos',aju:'Ajustes'}[UI.tab];
-  $('fab').style.display=UI.tab==='aju'?'none':'';
-  $('main').innerHTML=({cal:vCal,dia:vDia,ami:vAmi,aju:vAju})[UI.tab]();
+  $('ttl').textContent={cal:'Calendario',dia:'Mi día',est:'Estudios',mac:'Comida',ami:'Amigos',aju:'Ajustes'}[UI.tab];
+  $('fab').style.display=['aju','est','mac'].includes(UI.tab)?'none':'';
+  $('main').innerHTML=({cal:vCal,dia:vDia,est:vEst,mac:vMac,ami:vAmi,aju:vAju})[UI.tab]();
 }
 function vCal(){
   const C=cycle();const [y,m]=UI.month.split('-').map(Number);
   const first=new Date(y,m-1,1);const off=(first.getDay()+6)%7;const start=ds(new Date(y,m-1,1-off));
   const vis=visSecs();const t=today();
-  let h='<div class="chips" role="group" aria-label="Apartados visibles">'+S.secs.map(s=>`<button class="chip" data-vis="${s.id}" aria-pressed="${vis.includes(s.id)}">${esc(s.name)}</button>`).join('')+'</div>';
+  const pend=pendingGrades();let h=pend.length?`<button class="item" data-go="est" style="background:var(--acc);color:#fff"><span class="grow"><span class="t">${pend.length===1?'¿Ya tienes la nota de '+esc(evalName(pend[0]))+'?':'Tienes '+pend.length+' notas pendientes de apuntar'}</span></span><span aria-hidden="true">›</span></button>`:'';
+  h+='<div class="chips" role="group" aria-label="Apartados visibles">'+S.secs.map(s=>`<button class="chip" data-vis="${s.id}" aria-pressed="${vis.includes(s.id)}">${esc(s.name)}</button>`).join('')+'</div>';
   h+=`<div class="mhead"><h2>${MES[m-1]} ${y}</h2><button class="sbtn" data-mon="-1" aria-label="Mes anterior">‹</button><button class="sbtn" data-mon="1" aria-label="Mes siguiente">›</button></div>`;
   h+='<div class="grid">'+['L','M','X','J','V','S','D'].map(x=>`<div class="wd">${x}</div>`).join('');
   for(let i=0;i<42;i++){const d=addD(start,i);const evs=eventsOn(d);
-    const cls=['day',d.slice(0,7)!==UI.month?'out':'',d===t?'today':'',S.days[d]?.period?'per':predicted(d,C)?'pred':''].join(' ');
+    const cls=['day',d.slice(0,7)!==UI.month?'out':'',d===t?'today':'',!showCycle()?'':S.days[d]?.period?'per':predicted(d,C)?'pred':fertile(d,C)?'fer':''].join(' ');
     h+=`<button class="${cls}" data-day="${d}" aria-selected="${d===UI.sel}" aria-label="${fmt(d)}, ${evs.length} planes"><b>${pd(d).getDate()}</b><span class="dots">${evs.slice(0,6).map(e=>`<i style="background:${esc(cat(e.catId).color)}"></i>`).join('')}</span></button>`}
   h+='</div>';
   const evs=eventsOn(UI.sel);const dd=S.days[UI.sel];
@@ -279,7 +306,7 @@ function vCal(){
   if(up.length)h+=`<div class="sec"><h3><span>Próximos exámenes y entregas</span></h3>${up.slice(0,6).map(([d,e])=>{const n=diffD(t,d);return `<button class="item" data-ev="${e.id}" data-d="${d}"><span class="bar" style="background:${esc(cat(e.catId).color)}"></span><span class="grow"><span class="t">${esc(e.title)}</span><br><span class="s">${fmtS(d)} · ${esc(sec(e.secId).name)}</span></span><span class="pill">${n===0?'Hoy':n===1?'Mañana':'En '+n+' días'}</span></button>`}).join('')}</div>`;
   return h;
 }
-function daySummary(d){const p=[];if(d.sleep)p.push(d.sleep+' h sueño');if(d.sport)p.push(d.sport+' h deporte');if(d.mood)p.push('ánimo '+d.mood+'/5');if(d.sore)p.push('agujetas');if(d.period)p.push('regla');return p.join(' · ')||'Registrado'}
+function daySummary(d){const p=[];if(d.sleep)p.push(d.sleep+' h sueño'+(Number(d.nap)?' + siesta':''));if(d.sport)p.push(d.sport+' h deporte');if(d.mood)p.push('ánimo '+d.mood+'/5');if(d.sore)p.push('agujetas');if(d.period)p.push('regla');return p.join(' · ')||'Registrado'}
 function itemHTML(e){
   const c=cat(e.catId);const d=UI.sel;let sub=[TYPES.find(t=>t[0]===e.type)?.[1]||'Evento',sec(e.secId).name];
   if(e.type==='quedada'&&e.people?.length)sub.push('con '+e.people.map(p=>person(p).name).join(', '));
@@ -289,27 +316,33 @@ function itemHTML(e){
 }
 function vDia(){
   const d=UI.sel,dd=S.days[d]||{},F=forecast(d),C=F.C;
-  let h=`<div class="mhead"><button class="sbtn" data-dd="-1" aria-label="Día anterior">‹</button><h2 style="text-align:center;font-size:20px">${d===today()?'Hoy, ':''}${fmt(d)}</h2><button class="sbtn" data-dd="1" aria-label="Día siguiente">›</button></div>`;
+  let h=`<div class="mhead"><button class="sbtn" data-dd="-1" aria-label="Día anterior">‹</button><h2 style="text-align:center;font-size:20px;text-transform:none">${d===today()?'Hoy, '+fmt(d):Fmt(d)}</h2><button class="sbtn" data-dd="1" aria-label="Día siguiente">›</button></div>`;
   h+=`<div class="fc"><small>Cómo te vas a encontrar</small><h3>${F.label}</h3>${F.out.length?'<ul>'+F.out.map(x=>`<li>${esc(x)}</li>`).join('')+'</ul>':'<p style="margin:4px 0 0">Registra unos días de sueño, deporte y ánimo y aquí te diré cómo pinta el día.</p>'}<p style="margin:10px 0 0"><small>Estimación sencilla a partir de lo que apuntas, no es consejo médico.</small></p></div>`;
   const mood=dd.mood||0,sore=dd.sore||0;
   h+=`<div class="sec"><h3><span>Registro del día</span></h3><div class="card">
-  <div class="two"><label class="f"><span>Horas dormidas</span><input id="fSleep" type="number" inputmode="decimal" step="0.5" min="0" max="24" value="${esc(dd.sleep??'')}" placeholder="7.5"></label>
-  <label class="f"><span>Horas de deporte</span><input id="fSport" type="number" inputmode="decimal" step="0.25" min="0" max="24" value="${esc(dd.sport??'')}" placeholder="1"></label></div>
+  <div class="two"><label class="f"><span>Me acosté a las</span><input id="fBed" type="time" value="${esc(dd.bed||'')}"></label>
+  <label class="f"><span>Me levanté a las</span><input id="fWake" type="time" value="${esc(dd.wake||'')}"></label></div>
+  <div class="f"><span style="display:block;font-size:14px;font-weight:700;margin-bottom:5px">Siesta</span><div class="seg" data-seg="nap">${NAPS.map(([v,n])=>`<button aria-pressed="${Number(dd.nap||0)===v}" data-v="${v}">${n}</button>`).join('')}</div></div>
+  <p class="calc" id="sleepCalc" style="margin-top:8px">${sleepText(dd.sleep,dd.nap)}</p>
+  <label class="f"><span>Horas de deporte</span><input id="fSport" type="number" inputmode="decimal" step="0.25" min="0" max="24" value="${esc(dd.sport??'')}" placeholder="1"></label>
   <label class="f"><span>Qué deporte</span><input id="fSportT" value="${esc(dd.sportType||'')}" placeholder="Fútbol, gimnasio, correr…"></label>
   <div class="f"><span style="display:block;font-size:14px;font-weight:700;margin-bottom:5px">Ánimo</span><div class="seg" data-seg="mood">${['Fatal','Mal','Normal','Bien','Genial'].map((x,i)=>`<button aria-pressed="${mood===i+1}" data-v="${i+1}">${x}</button>`).join('')}</div></div>
   <div class="f" style="margin-top:12px"><span style="display:block;font-size:14px;font-weight:700;margin-bottom:5px">Agujetas</span><div class="seg" data-seg="sore">${['Nada','Pocas','Bastantes','Muchas'].map((x,i)=>`<button aria-pressed="${sore===i}" data-v="${i}">${x}</button>`).join('')}</div></div>
-  <label class="rowf" style="margin:14px 0"><input type="checkbox" id="fPer" ${dd.period?'checked':''}><span style="font-weight:700">Tengo la regla este día</span></label>
+  ${showCycle()?`<div style="border-top:1px solid var(--line);margin:16px 0 4px;padding-top:12px"><b style="font-size:16px">Regla</b>
+  <label class="rowf" style="margin:10px 0"><input type="checkbox" id="fPer" ${dd.period?'checked':''}><span style="font-weight:700">Tengo la regla este día</span></label>
+  <div class="f"><span style="display:block;font-size:14px;font-weight:700;margin-bottom:5px">Flujo</span><div class="seg" data-seg="flow">${['Manchado','Ligero','Medio','Abundante'].map((x,i)=>`<button aria-pressed="${Number(dd.flow||0)===i+1}" data-v="${i+1}">${x}</button>`).join('')}</div></div>
+  <div class="f" style="margin-top:12px"><span style="display:block;font-size:14px;font-weight:700;margin-bottom:5px">Síntomas</span><div class="seg" data-multi="sym">${SYM.map(x=>`<button aria-pressed="${(dd.sym||[]).includes(x)}" data-v="${x}">${x}</button>`).join('')}</div></div></div>`:''}
   ${S.fields.map(f=>`<label class="f"><span>${esc(f.name)}${f.unit?' ('+esc(f.unit)+')':''}</span><input id="fx_${esc(f.id)}" data-fx="${esc(f.id)}" type="number" inputmode="decimal" step="any" value="${esc(dd.x?.[f.id]??'')}"></label>`).join('')}
   <label class="f"><span>Notas</span><textarea id="fNote" placeholder="Cómo te has sentido, qué has comido…">${esc(dd.note||'')}</textarea></label>
   <button class="btn acc full" id="saveDay">Guardar el día</button></div></div>`;
-  h+=`<div class="sec"><h3><span>Tu regla</span></h3><div class="kpis">
+  if(showCycle()){const ph=phase(d,C);h+=`<div class="sec"><h3><span>Tu ciclo</span></h3>${ph?`<div class="card" style="margin-bottom:8px"><b style="font-size:18px">${ph.title}</b><p style="margin:4px 0 0">${ph.text}</p></div>`:''}<div class="kpis">
   <div class="kpi"><b>${C.next?(diffD(today(),C.next)===0?'Hoy':diffD(today(),C.next)+' d'):'—'}</b><span>para la próxima${C.next?' ('+fmtS(C.next)+')':''}</span></div>
   <div class="kpi"><b>${C.len} d</b><span>ciclo ${C.known?'medio':'estándar'}</span></div>
   <div class="kpi"><b>${C.dur} d</b><span>duración</span></div></div>
-  <p class="note">${C.known?'Calculado con tus últimos '+(C.known+1)+' ciclos.':C.last?'Con un ciclo más apuntado la predicción usará tus propios datos.':'Marca los días que tengas la regla y la app irá aprendiendo tu ciclo.'} En el calendario, la raya rosa son días de regla y la rosa clara, la previsión.</p></div>`;
+  <p class="note">${C.known?'Calculado con tus últimos '+(C.known+1)+' ciclos.':C.last?'Con un ciclo más apuntado la predicción usará tus propios datos.':'Marca los días que tengas la regla y la app irá aprendiendo tu ciclo.'} En el calendario, la raya rosa son días de regla, la rosa clara la previsión y el punto verde, tus días fértiles estimados.</p></div>`;}
   const last=[];for(let i=13;i>=0;i--)last.push(addD(today(),-i));
-  const bars=(k,max,col)=>'<div class="bars">'+last.map(x=>{const v=Number(S.days[x]?.[k]||0);return `<div title="${v}"><small>${v||''}</small><i style="height:${Math.min(100,v/max*100)}%;${col?'background:'+col:''}"></i><small>${pd(x).getDate()}</small></div>`}).join('')+'</div>';
-  const avg=k=>{const v=last.map(x=>S.days[x]?.[k]).filter(x=>x!=null&&x!=='').map(Number);return v.length?(v.reduce((a,b)=>a+b,0)/v.length).toFixed(1):'—'};
+  const bars=(k,max,col)=>'<div class="bars">'+last.map(x=>{const v=+(Number(S.days[x]?.[k]||0)+(k==='sleep'?Number(S.days[x]?.nap||0):0)).toFixed(1);return `<div title="${v}"><small>${v||''}</small><i style="height:${Math.min(100,v/max*100)}%;${col?'background:'+col:''}"></i><small>${pd(x).getDate()}</small></div>`}).join('')+'</div>';
+  const avg=k=>{const v=last.map(x=>S.days[x]).filter(x=>x&&x[k]!=null&&x[k]!=='').map(x=>Number(x[k])+(k==='sleep'?Number(x.nap||0):0));return v.length?(v.reduce((a,b)=>a+b,0)/v.length).toFixed(1):'—'};
   h+=`<div class="sec"><h3><span>Últimos 14 días</span></h3><div class="card"><b>Sueño</b> <span class="note">media ${avg('sleep')} h</span>${bars('sleep',10)}</div>
   <div class="card" style="margin-top:8px"><b>Deporte</b> <span class="note">media ${avg('sport')} h</span>${bars('sport',3,'#ff8a1f')}</div></div>`;
   return h;
@@ -334,7 +367,9 @@ function vAmi(){
   return h+'</div>';
 }
 function vAju(){
-  let h=`<div class="sec" style="margin-top:0"><h3><span>Apartados</span><button class="chip" id="addSec">+ Nuevo</button></h3><div class="card">${S.secs.map(s=>`<div class="lrow"><span class="grow">${esc(s.name)}</span><button class="sm" data-esec="${s.id}">Editar</button></div>`).join('')||'<p class="empty">Sin apartados</p>'}</div><p class="note">En el calendario puedes ver un apartado solo o varios a la vez.</p></div>`;
+  let h=`<div class="sec" style="margin-top:0"><h3><span>Sobre ti</span></h3><div class="card"><span style="display:block;font-size:14px;font-weight:700;margin-bottom:5px">Género</span><div class="seg">${[['m','Mujer'],['h','Hombre'],['o','Otro']].map(([k,n])=>`<button data-gender="${k}" aria-pressed="${UI.gender===k}">${n}</button>`).join('')}</div><p class="note">Si eliges mujer u otro, en Mi día tendrás el apartado de la regla.</p>
+  <label class="rowf" style="margin-top:10px"><input type="checkbox" id="macTog" ${UI.macros?'checked':''}><span><b>Apartado de comida y macros</b><br><span class="note">Apunta lo que comes y te digo si llegas a tu proteína, grasa e hidratos.</span></span></label></div></div>`;
+  h+=`<div class="sec" style="margin-top:0"><h3><span>Apartados</span><button class="chip" id="addSec">+ Nuevo</button></h3><div class="card">${S.secs.map(s=>`<div class="lrow"><span class="grow">${esc(s.name)}</span><button class="sm" data-esec="${s.id}">Editar</button></div>`).join('')||'<p class="empty">Sin apartados</p>'}</div><p class="note">En el calendario puedes ver un apartado solo o varios a la vez.</p></div>`;
   h+=`<div class="sec"><h3><span>Colores y etiquetas</span><button class="chip" id="addCat">+ Nuevo</button></h3><div class="card">${S.cats.map(c=>`<div class="lrow"><span class="dot" style="background:${esc(c.color)};width:18px;height:18px"></span><span class="grow">${esc(c.name)}</span><button class="sm" data-ecat="${c.id}">Editar</button></div>`).join('')}</div></div>`;
   h+=`<div class="sec"><h3><span>Estadísticas extra</span><button class="chip" id="addField">+ Nueva</button></h3><div class="card">${S.fields.map(f=>`<div class="lrow"><span class="grow">${esc(f.name)}${f.unit?' ('+esc(f.unit)+')':''}</span><button class="sm" data-efield="${f.id}">Quitar</button></div>`).join('')||'<p class="empty" style="padding:0">Añade lo que quieras medir: vasos de agua, pasos, horas de estudio…</p>'}</div></div>`;
   h+=`<div class="sec"><h3><span>Tu cuenta</span></h3><div class="card">${!sb?'<p style="margin:0">La sincronización todavía no está configurada. Tus datos se guardan en este móvil.</p>':me?`<p style="margin:0">Has entrado como <b>${esc(me.email)}</b>. Tus datos se guardan en el móvil (funciona sin conexión) y se copian a tu cuenta cuando hay internet.</p>
@@ -421,6 +456,222 @@ function nameForm(title,val,onSave,onDel,extra=''){
   });
 }
 
+/* ---------- sueño ---------- */
+const NAPS=[[0,'No'],[0.33,'20 min'],[0.5,'30 min'],[0.75,'45 min'],[1,'1 h'],[1.5,'1 h 30'],[2,'2 h o más']];
+function sleepHours(bed,wake){if(!bed||!wake)return null;const m=t=>{const[a,b]=t.split(':').map(Number);return a*60+b};let d=m(wake)-m(bed);if(d<=0)d+=1440;return Math.round(d/15)/4}
+const hm=h=>{const t=Math.round(h*60);return Math.floor(t/60)+' h'+(t%60?' '+(t%60)+' min':'')};
+function sleepText(night,nap){if(night==null||night==='')return 'Pon la hora a la que te acostaste y te levantaste y calculo cuánto has dormido.';const n=Number(night),z=Number(nap||0);return 'Has dormido '+hm(n)+(z?' + '+hm(z)+' de siesta = '+hm(n+z):'')}
+
+/* ---------- estudios ---------- */
+const PERIODS=()=>S.study?.system==='tri'?['1er trimestre','2º trimestre','3er trimestre']:['1er cuatrimestre','2º cuatrimestre'];
+const SCOL=['#ff5fa2','#7b61ff','#17a398','#ff8a1f','#2f80ed','#e0b000','#8e44ff','#e85d3a'];
+const subj=id=>S.subjects.find(x=>x.id===id)||{name:'?',color:'#8e8aa3'};
+const evalName=v=>subj(v.subjectId).name+': '+v.title;
+function studySec(){return (S.secs.find(s=>/estudi/i.test(s.name))||S.secs[0]||{}).id}
+function studyEvents(d){return (S.evals||[]).filter(v=>v.date===d).map(v=>({id:'st_'+v.id,title:subj(v.subjectId).name+' · '+v.title,date:v.date,time:v.time||'',type:v.kind==='examen'?'examen':'entrega',secId:studySec(),catId:v.kind==='examen'?'c_exa':'c_ent',rep:'no',_st:1}))}
+function weights(list){
+  const fac=v=>v.kind==='examen'?2:1;
+  const known=list.filter(v=>v.weight!=null&&v.weight!==''),unk=list.filter(v=>!(v.weight!=null&&v.weight!==''));
+  const K=known.reduce((a,v)=>a+Number(v.weight),0),R=100-K,F=unk.reduce((a,v)=>a+fac(v),0);
+  const w={};known.forEach(v=>w[v.id]=Number(v.weight));
+  unk.forEach(v=>w[v.id]=R>0?R*fac(v)/F:100*fac(v)/(F||1));
+  return w;
+}
+function subjStats(id){
+  const list=S.evals.filter(v=>v.subjectId===id);const w=weights(list);
+  const g=list.filter(v=>v.grade!=null&&v.grade!=='');
+  const W=g.reduce((a,v)=>a+w[v.id],0);
+  const avg=W?g.reduce((a,v)=>a+w[v.id]*Number(v.grade),0)/W:null;
+  const done=g.reduce((a,v)=>a+w[v.id],0);
+  return{list,w,avg,done};
+}
+function pendingGrades(){const t=today();return (S.evals||[]).filter(v=>(v.grade==null||v.grade==='')&&v.date&&addD(v.date,7)<=t&&(!v.askAt||v.askAt<=t)).sort((a,b)=>a.date.localeCompare(b.date))}
+const fmtG=n=>n==null?'—':(Math.round(n*100)/100).toString().replace('.',',');
+function vEst(){
+  const st=S.study;
+  if(!st)return `<div class="card"><h3 style="font-size:22px;font-weight:800;margin-bottom:8px">Organiza tus estudios</h3><p style="margin:0 0 14px">Apunta tus asignaturas, exámenes y trabajos con sus fechas y notas. Te iré preguntando las notas que te falten.</p>
+  <div class="f"><span style="display:block;font-size:14px;font-weight:700;margin-bottom:5px">¿Dónde estudias?</span><div class="seg" data-seg="lvl"><button data-v="uni" aria-pressed="true">Universidad</button><button data-v="ins" aria-pressed="false">Instituto</button></div></div>
+  <div class="f" style="margin-top:12px"><span style="display:block;font-size:14px;font-weight:700;margin-bottom:5px">¿Cómo va tu curso?</span><div class="seg" data-seg="sys"><button data-v="cua" aria-pressed="true">Cuatrimestres</button><button data-v="tri" aria-pressed="false">Trimestres</button></div></div>
+  <button class="btn acc full" id="stStart" style="margin-top:16px">Empezar</button></div>`;
+  const P=PERIODS();const per=Math.min(UI.per??st.current??0,P.length-1);
+  let h='';
+  const pend=pendingGrades();
+  h+=pend.map(v=>`<div class="ask"><b>¿Ya tienes la nota de ${esc(evalName(v))}?</b><div style="font-size:13px;opacity:.9;margin:2px 0 10px">${v.kind==='examen'?'Examen':'Trabajo'} del ${fmtS(v.date)}</div><div class="rowf"><input id="ag_${esc(v.id)}" type="number" inputmode="decimal" step="0.01" min="0" max="10" placeholder="Nota"><button class="btn" data-agrade="${esc(v.id)}">Guardar</button></div><button class="btn ghost full" data-alater="${esc(v.id)}" style="margin-top:8px;min-height:40px">Aún no la tengo, pregúntame la semana que viene</button></div>`).join('');
+  h+=`<div class="chips">${P.map((n,i)=>`<button class="chip acc" data-per="${i}" aria-pressed="${i===per}">${n}</button>`).join('')}</div>`;
+  const subs=S.subjects.filter(x=>(x.period??0)===per);
+  if(!subs.length)h+=`<p class="empty">Aún no tienes asignaturas en el ${P[per]}.</p>`;
+  h+=subs.map(x=>{const s=subjStats(x.id);const list=s.list.slice().sort((a,b)=>(a.date||'9').localeCompare(b.date||'9'));
+    return `<div class="sub" style="border-left:6px solid ${esc(x.color)}"><h4><span>${esc(x.name)}</span><button class="sbtn" style="width:40px;height:40px" data-esubj="${esc(x.id)}" aria-label="Editar asignatura">✎</button></h4>
+    <div class="note">${s.avg==null?'Sin notas todavía':'Media: <b style="color:var(--ink);font-size:16px">'+fmtG(s.avg)+'</b> con el '+Math.round(s.done)+'% de la nota'}</div>
+    ${list.map(v=>`<button class="ev" data-eval="${esc(v.id)}"><span class="dot" style="background:${v.kind==='examen'?'#ff5fa2':'#7b61ff'}"></span><span class="grow"><b>${esc(v.title)}</b><br><span class="note">${v.kind==='examen'?'Examen':'Trabajo'}${v.date?' · '+fmtS(v.date):''} · ${v.weight!=null&&v.weight!==''?Math.round(s.w[v.id])+'%':'~'+Math.round(s.w[v.id])+'% (estimado)'}</span></span><span class="grade">${v.grade!=null&&v.grade!==''?fmtG(Number(v.grade)):(v.date&&v.date<=today()?'?':'')}</span></button>`).join('')}
+    <div class="two" style="margin-top:8px"><button class="btn ghost" data-newev="examen" data-s="${esc(x.id)}">+ Examen</button><button class="btn ghost" data-newev="trabajo" data-s="${esc(x.id)}">+ Trabajo</button></div></div>`}).join('');
+  h+=`<button class="btn acc full" id="addSubj">+ Añadir asignatura</button>`;
+  h+=`<p class="note" style="margin-top:14px">${st.level==='ins'?'Instituto':'Universidad'} · por ${st.system==='tri'?'trimestres':'cuatrimestres'} · <button class="chip" id="stCfg" style="min-height:32px;padding:4px 10px">Cambiar</button></p>`;
+  h+=`<p class="note">Si no sabes cuánto cuenta algo, lo calculo yo: reparto lo que falta hasta el 100%, y un examen cuenta el doble que un trabajo.</p>`;
+  return h;
+}
+function subjForm(x){
+  const isNew=!x;x=x||{id:'sj_'+rid(),name:'',color:SCOL[S.subjects.length%SCOL.length],period:UI.per??S.study?.current??0};
+  const P=PERIODS();
+  openD(isNew?'Nueva asignatura':'Asignatura',`<label class="f"><span>Nombre</span><input id="sjN" value="${esc(x.name)}" placeholder="Matemáticas"></label>
+  <label class="f"><span>${S.study?.system==='tri'?'Trimestre':'Cuatrimestre'}</span><select id="sjP">${P.map((n,i)=>`<option value="${i}" ${i===(x.period??0)?'selected':''}>${n}</option>`).join('')}</select></label>
+  <label class="f"><span>Color</span><input id="sjC" type="color" value="${esc(x.color)}"></label>
+  <button class="btn acc full" id="sjS">Guardar</button>${isNew?'':'<button class="btn danger full" id="sjD" style="margin-top:8px">Borrar asignatura y sus notas</button>'}`,b=>{
+    b.querySelector('#sjS').onclick=()=>{const n=b.querySelector('#sjN').value.trim();if(!n)return;upsert('subject',{...x,name:n,period:Number(b.querySelector('#sjP').value),color:b.querySelector('#sjC').value});closeD();render()};
+    b.querySelector('#sjD')&&(b.querySelector('#sjD').onclick=()=>{S.evals.filter(v=>v.subjectId===x.id).forEach(v=>remove('eval',v.id));remove('subject',x.id);closeD();render()});
+  });
+}
+function evalForm(v,kind,sid){
+  const isNew=!v;v=v||{id:'ev_'+rid(),subjectId:sid,kind:kind||'examen',title:'',date:'',time:'',weight:null,grade:null};
+  const unk=v.weight==null||v.weight==='';
+  openD(isNew?(v.kind==='examen'?'Nuevo examen':'Nuevo trabajo'):subj(v.subjectId).name,`
+  <div class="seg" id="vK" style="margin-bottom:12px"><button type="button" data-v="examen" aria-pressed="${v.kind==='examen'}">Examen</button><button type="button" data-v="trabajo" aria-pressed="${v.kind==='trabajo'}">Trabajo</button></div>
+  <label class="f"><span>Qué es</span><input id="vT" value="${esc(v.title)}" placeholder="${v.kind==='examen'?'Parcial 1':'Práctica 2'}"></label>
+  <div class="two"><label class="f"><span>${v.kind==='examen'?'Fecha':'Fecha de entrega'}</span><input id="vD" type="date" value="${esc(v.date||'')}"></label><label class="f"><span>Hora</span><input id="vH" type="time" value="${esc(v.time||'')}"></label></div>
+  <label class="f"><span>Cuánto cuenta (%)</span><input id="vW" type="number" inputmode="decimal" min="0" max="100" step="any" value="${unk?'':esc(v.weight)}" placeholder="Ej. 30"></label>
+  <label class="rowf" style="margin:-4px 0 14px"><input type="checkbox" id="vU" ${unk&&!isNew?'checked':''}><span>No lo sé, ponlo tú</span></label>
+  <label class="f"><span>Nota (sobre 10)</span><input id="vG" type="number" inputmode="decimal" min="0" max="10" step="0.01" value="${esc(v.grade??'')}" placeholder="Si ya la tienes"></label>
+  <button class="btn acc full" id="vS">Guardar</button>${isNew?'':'<button class="btn danger full" id="vX" style="margin-top:8px">Borrar</button>'}`,b=>{
+    const g=id=>b.querySelector('#'+id);
+    g('vK').onclick=e=>{const t=e.target.closest('button');if(!t)return;v.kind=t.dataset.v;g('vK').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===t))};
+    g('vU').onchange=()=>{if(g('vU').checked)g('vW').value=''};g('vW').oninput=()=>{if(g('vW').value!=='')g('vU').checked=false};
+    g('vS').onclick=()=>{const t=g('vT').value.trim();if(!t){g('vT').focus();toast('Ponle un nombre');return}
+      const gr=g('vG').value;upsert('eval',{...v,title:t,date:g('vD').value,time:g('vH').value,weight:g('vU').checked||g('vW').value===''?null:Number(g('vW').value),grade:gr===''?null:Number(gr)});closeD();render();toast('Guardado')};
+    g('vX')&&(g('vX').onclick=()=>{remove('eval',v.id);closeD();render()});
+  });
+}
+function studyClick(b,D){
+  if(b.id==='stStart'||b.id==='stSave'){const pick=k=>document.querySelector(`[data-seg=${k}] [aria-pressed=true]`)?.dataset.v;
+    const st={id:'study',level:pick('lvl')||'uni',system:pick('sys')==='tri'?'tri':'cua',current:S.study?.current||0};S.study=st;save('study',st);closeD();render();return true}
+  if(b.id==='stCfg'){const st=S.study;openD('Tus estudios',`<div class="f"><span style="display:block;font-size:14px;font-weight:700;margin-bottom:5px">¿Dónde estudias?</span><div class="seg" data-seg="lvl"><button data-v="uni" aria-pressed="${st.level!=='ins'}">Universidad</button><button data-v="ins" aria-pressed="${st.level==='ins'}">Instituto</button></div></div>
+    <div class="f" style="margin-top:12px"><span style="display:block;font-size:14px;font-weight:700;margin-bottom:5px">¿Cómo va tu curso?</span><div class="seg" data-seg="sys"><button data-v="cua" aria-pressed="${st.system!=='tri'}">Cuatrimestres</button><button data-v="tri" aria-pressed="${st.system==='tri'}">Trimestres</button></div></div>
+    <button class="btn acc full" id="stSave" style="margin-top:16px">Guardar</button>`,bb=>{bb.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const sg=t.closest('[data-seg]');if(sg)sg.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===t));else if(t.id==='stSave')studyClick(t,t.dataset)})});return true}
+  if(D.per!=null){UI.per=Number(D.per);render();return true}
+  if(b.id==='addSubj'){subjForm();return true}
+  if(D.esubj){subjForm(S.subjects.find(x=>x.id===D.esubj));return true}
+  if(D.newev){evalForm(null,D.newev,D.s);return true}
+  if(D.eval){evalForm(S.evals.find(x=>x.id===D.eval));return true}
+  if(D.agrade){const i=$('ag_'+D.agrade),v=S.evals.find(x=>x.id===D.agrade);if(!i||i.value===''){toast('Escribe la nota');return true}upsert('eval',{...v,grade:Number(i.value)});render();toast('Nota guardada');return true}
+  if(D.alater){const v=S.evals.find(x=>x.id===D.alater);upsert('eval',{...v,askAt:addD(today(),7)});render();toast('Te pregunto en una semana');return true}
+  return false;
+}
+
+/* ---------- ciclo ---------- */
+const SYM=['Dolor','Hinchazón','Cansancio','Dolor de cabeza','Acné','Antojos','Pecho sensible','Cambios de humor','Insomnio'];
+const showCycle=()=>UI.gender!=='h';
+
+/* ---------- comida y macros ---------- */
+const MEALS=[['des','Desayuno'],['com','Comida'],['mer','Merienda'],['cen','Cena'],['snk','Picoteo']];
+const ACTS=[[1.2,'Casi nada'],[1.375,'1-2 días/semana'],[1.55,'3-5 días/semana'],[1.725,'6-7 días/semana']];
+const GOALS=[['lose','Perder grasa'],['keep','Mantenerme'],['gain','Ganar músculo']];
+const r1=n=>Math.round(n*10)/10;
+function targets(){const m=S.mprof;if(!m||!m.weight||!m.height||!m.age)return null;
+  const bmr=10*m.weight+6.25*m.height-5*m.age+(m.sex==='h'?5:-161);let kcal=bmr*(m.act||1.375);
+  kcal*=m.goal==='lose'?0.85:m.goal==='gain'?1.1:1;const p=m.weight*(m.goal==='lose'?2:m.goal==='gain'?1.8:1.6);const f=kcal*0.25/9;const c=Math.max(0,(kcal-p*4-f*9)/4);
+  return{kcal:Math.round(kcal),p:Math.round(p),f:Math.round(f),c:Math.round(c)}}
+const dayMeals=d=>S.meals.filter(x=>x.date===d);
+function vMac(){
+  const d=UI.sel,T=targets();
+  let h=`<div class="mhead"><button class="sbtn" data-dd="-1" aria-label="Día anterior">‹</button><h2 style="text-align:center;font-size:20px;text-transform:none">${d===today()?'Hoy, '+fmt(d):Fmt(d)}</h2><button class="sbtn" data-dd="1" aria-label="Día siguiente">›</button></div>`;
+  if(!T)return h+`<div class="card"><h3 style="font-size:22px;font-weight:800;margin-bottom:8px">Calcula tus macros</h3><p style="margin:0 0 12px">Con tu peso, altura y objetivo calculo cuánta energía, proteína, grasa e hidratos necesitas al día.</p><button class="btn acc full" id="mProf">Empezar</button></div>`;
+  const L=dayMeals(d);const tot=L.reduce((a,x)=>({kcal:a.kcal+x.kcal,p:a.p+x.p,f:a.f+x.f,c:a.c+x.c}),{kcal:0,p:0,f:0,c:0});
+  const row=(k,n,u,col)=>{const v=tot[k],t=T[k],pc=Math.min(100,v/t*100),diff=v-t;const msg=Math.abs(diff)<=t*0.05?'¡En el objetivo!':diff<0?'Te faltan '+Math.round(-diff)+' '+u:'Te has pasado '+Math.round(diff)+' '+u;
+    return `<div style="margin:10px 0"><div class="rowf" style="justify-content:space-between;font-size:14px"><b>${n}</b><span>${Math.round(v)} / ${t} ${u}</span></div><div style="height:10px;background:var(--bg);border-radius:6px;overflow:hidden;margin:4px 0"><i style="display:block;height:100%;width:${pc}%;background:${diff>t*0.05?'var(--acc)':col}"></i></div><div class="note" style="margin:0">${msg}</div></div>`};
+  h+=`<div class="card">${row('kcal','Calorías','kcal','var(--ink)')}${row('p','Proteína','g','#2f80ed')}${row('c','Hidratos','g','#e0b000')}${row('f','Grasa','g','#ff8a1f')}</div>`;
+  h+=MEALS.map(([k,n])=>{const it=L.filter(x=>x.meal===k);const kc=it.reduce((a,x)=>a+x.kcal,0);
+    return `<div class="sec"><h3><span>${n}</span><span class="note" style="flex:none;font-weight:600">${Math.round(kc)} kcal</span><button class="chip" data-addfood="${k}">+ Añadir</button></h3>${it.map(x=>`<button class="item" data-meal="${esc(x.id)}"><span class="grow"><span class="t">${esc(x.name)}</span><br><span class="s">${esc(x.grams)} g · P ${r1(x.p)} · H ${r1(x.c)} · G ${r1(x.f)}</span></span><span class="pill">${Math.round(x.kcal)} kcal</span></button>`).join('')}</div>`}).join('');
+  h+=`<button class="btn ghost full" id="mProf" style="margin-top:16px">Mis datos y objetivo</button><p class="note">Cálculo orientativo (fórmula de Mifflin-St Jeor), no es consejo médico ni de nutricionista.</p>`;
+  return h;
+}
+function profForm(){
+  const m=S.mprof||{id:'mprof',weight:'',height:'',age:'',sex:UI.gender==='h'?'h':'m',act:1.375,goal:'keep'};
+  openD('Tus datos',`<div class="two"><label class="f"><span>Peso (kg)</span><input id="mW" type="number" inputmode="decimal" step="0.1" value="${esc(m.weight)}"></label><label class="f"><span>Altura (cm)</span><input id="mH" type="number" inputmode="numeric" value="${esc(m.height)}"></label></div>
+  <div class="two"><label class="f"><span>Edad</span><input id="mA" type="number" inputmode="numeric" value="${esc(m.age)}"></label><label class="f"><span>Para el cálculo</span><select id="mS"><option value="m" ${m.sex!=='h'?'selected':''}>Mujer</option><option value="h" ${m.sex==='h'?'selected':''}>Hombre</option></select></label></div>
+  <label class="f"><span>Cuánto entrenas</span><select id="mT">${ACTS.map(([v,n])=>`<option value="${v}" ${Number(m.act)===v?'selected':''}>${n}</option>`).join('')}</select></label>
+  <div class="f"><span style="display:block;font-size:14px;font-weight:700;margin-bottom:5px">Objetivo</span><div class="seg" id="mG">${GOALS.map(([k,n])=>`<button type="button" data-v="${k}" aria-pressed="${m.goal===k}">${n}</button>`).join('')}</div></div>
+  <button class="btn acc full" id="mSv" style="margin-top:14px">Guardar</button>`,b=>{
+    let goal=m.goal;const g=id=>b.querySelector('#'+id);
+    g('mG').onclick=e=>{const t=e.target.closest('button');if(!t)return;goal=t.dataset.v;g('mG').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===t))};
+    g('mSv').onclick=()=>{const n={id:'mprof',weight:Number(g('mW').value),height:Number(g('mH').value),age:Number(g('mA').value),sex:g('mS').value,act:Number(g('mT').value),goal};
+      if(!n.weight||!n.height||!n.age){toast('Rellena peso, altura y edad');return}S.mprof=n;save('mprof',n);closeD();render()};
+  });
+}
+function addFood(meal){
+  const list=()=>S.foods.slice().sort((a,b)=>(b.used||0)-(a.used||0));
+  const li=fs=>fs.map(f=>`<button class="item" data-pick="${esc(f.id)}"><span class="grow"><span class="t">${esc(f.name)}</span><br><span class="s">por 100 g: ${Math.round(f.kcal)} kcal · P ${r1(f.p)} · H ${r1(f.c)} · G ${r1(f.f)}</span></span></button>`).join('')||'<p class="empty">Aún no tienes alimentos guardados.</p>';
+  openD('Añadir a '+MEALS.find(x=>x[0]===meal)[1].toLowerCase(),`<div class="two" style="margin-bottom:12px"><button class="btn acc" id="fScan">Escanear código</button><button class="btn ghost" id="fNew">Alimento nuevo</button></div>
+  <label class="f"><span>Tus alimentos</span><input id="fQ" placeholder="Buscar por nombre"></label><div id="fL">${li(list())}</div>`,b=>{
+    b.querySelector('#fQ').oninput=e=>{const q=e.target.value.toLowerCase().trim();b.querySelector('#fL').innerHTML=li(list().filter(f=>f.name.toLowerCase().includes(q)))};
+    b.querySelector('#fL').onclick=e=>{const t=e.target.closest('[data-pick]');if(t)qtyForm(S.foods.find(f=>f.id===t.dataset.pick),meal)};
+    b.querySelector('#fNew').onclick=()=>foodForm(null,meal);
+    b.querySelector('#fScan').onclick=()=>scan(meal);
+  });
+}
+function foodForm(f,meal){
+  const isNew=!f||!f.id;f={id:'fd_'+rid(),name:'',barcode:'',kcal:'',p:'',f:'',c:'',...(f||{})};
+  openD(isNew?'Alimento nuevo':'Editar alimento',`${f.barcode?`<p class="note">Código de barras: ${esc(f.barcode)}${f._found?' · datos de Open Food Facts, revísalos':''}</p>`:''}
+  <label class="f"><span>Nombre (para encontrarlo la próxima vez)</span><input id="nfN" value="${esc(f.name)}" placeholder="Yogur proteico de fresa"></label>
+  <p style="font-weight:700;margin:4px 0 8px">Por cada 100 g</p>
+  <div class="two"><label class="f"><span>Calorías (kcal)</span><input id="nfK" type="number" inputmode="decimal" step="any" value="${esc(f.kcal)}"></label><label class="f"><span>Proteína (g)</span><input id="nfP" type="number" inputmode="decimal" step="any" value="${esc(f.p)}"></label></div>
+  <div class="two"><label class="f"><span>Hidratos (g)</span><input id="nfC" type="number" inputmode="decimal" step="any" value="${esc(f.c)}"></label><label class="f"><span>Grasa (g)</span><input id="nfF" type="number" inputmode="decimal" step="any" value="${esc(f.f)}"></label></div>
+  <button class="btn acc full" id="nfS">${meal?'Guardar y elegir cantidad':'Guardar'}</button>${!isNew?'<button class="btn danger full" id="nfD" style="margin-top:8px">Borrar de mis alimentos</button>':''}`,b=>{
+    const g=id=>b.querySelector('#'+id);
+    g('nfS').onclick=()=>{const n=g('nfN').value.trim();if(!n){g('nfN').focus();toast('Ponle un nombre');return}
+      const k=g('nfK').value,P=g('nfP').value,C=g('nfC').value,F=g('nfF').value;
+      const nf={id:f.id,name:n,barcode:f.barcode||'',kcal:k===''?Number(P||0)*4+Number(C||0)*4+Number(F||0)*9:Number(k),p:Number(P||0),c:Number(C||0),f:Number(F||0),used:f.used||0};
+      upsert('food',nf);meal?qtyForm(nf,meal):(closeD(),render())};
+    g('nfD')&&(g('nfD').onclick=()=>{remove('food',f.id);closeD();render()});
+  });
+}
+function qtyForm(f,meal,entry){
+  openD(f.name,`<label class="f"><span>Cantidad (g)</span><input id="qG" type="number" inputmode="decimal" step="any" value="${esc(entry?entry.grams:100)}"></label>
+  <p class="calc" id="qC"></p>
+  <button class="btn acc full" id="qS">${entry?'Guardar':'Añadir'}</button>
+  <div class="two" style="margin-top:8px"><button class="btn ghost" id="qE">Editar alimento</button>${entry?'<button class="btn danger" id="qD">Quitar</button>':'<span></span>'}</div>`,b=>{
+    const g=id=>b.querySelector('#'+id);
+    const calc=()=>{const q=Number(g('qG').value||0)/100;return{kcal:f.kcal*q,p:f.p*q,c:f.c*q,f:f.f*q}};
+    const upd=()=>{const c=calc();g('qC').textContent=Math.round(c.kcal)+' kcal · Proteína '+r1(c.p)+' g · Hidratos '+r1(c.c)+' g · Grasa '+r1(c.f)+' g'};
+    g('qG').oninput=upd;upd();
+    g('qS').onclick=()=>{const gr=Number(g('qG').value);if(!gr){toast('Pon la cantidad');return}
+      upsert('meal',{id:entry?.id||'ml_'+rid(),date:entry?.date||UI.sel,meal:entry?.meal||meal,foodId:f.id,name:f.name,grams:gr,...calc()});
+      if(!entry)upsert('food',{...f,used:(f.used||0)+1});closeD();render();toast('Apuntado')};
+    g('qE').onclick=()=>foodForm(f,null);
+    g('qD')&&(g('qD').onclick=()=>{remove('meal',entry.id);closeD();render()});
+  });
+}
+let scanStop=null;
+const loadZX=()=>window.ZXing?Promise.resolve():new Promise((ok,ko)=>{const s=document.createElement('script');s.src='zxing.js';s.onload=ok;s.onerror=ko;document.head.appendChild(s)});
+async function scan(meal){
+  openD('Escanear código',`<video id="scV" playsinline muted style="width:100%;border-radius:16px;background:#000;aspect-ratio:3/4;object-fit:cover"></video>
+  <p class="note" id="scM">Apunta al código de barras del paquete.</p>
+  <div class="rowf"><input id="scI" inputmode="numeric" placeholder="O escribe el número"><button class="btn ghost" id="scB">Buscar</button></div>`,b=>{
+    b.querySelector('#scB').onclick=()=>{const v=b.querySelector('#scI').value.replace(/\D/g,'');if(v)gotCode(v,meal)}});
+  const v=$('scV'),msg=t=>{const m=$('scM');if(m)m.textContent=t};
+  try{
+    if('BarcodeDetector' in window){
+      const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});v.srcObject=st;await v.play();
+      const bd=new BarcodeDetector({formats:['ean_13','ean_8','upc_a','upc_e']});let on=true;scanStop=()=>{on=false;st.getTracks().forEach(t=>t.stop())};
+      const loop=async()=>{if(!on||!dlg.open)return scanStop();try{const r=await bd.detect(v);if(r[0]){scanStop();return gotCode(r[0].rawValue,meal)}}catch{}requestAnimationFrame(loop)};loop();
+    }else{
+      await loadZX();const rd=new ZXing.BrowserMultiFormatReader();
+      scanStop=()=>{try{rd.reset()}catch{}};
+      rd.decodeFromConstraints({video:{facingMode:'environment'}},v,(res)=>{if(res&&dlg.open){scanStop();gotCode(res.getText(),meal)}});
+    }
+  }catch(e){console.log(e);msg('No puedo abrir la cámara. Dale permiso en Ajustes de Safari o escribe el número del código.')}
+}
+async function gotCode(code,meal){
+  scanStop&&scanStop();
+  const known=S.foods.find(f=>f.barcode===code);if(known)return qtyForm(known,meal);
+  const m=$('scM');if(m)m.textContent='Buscando '+code+'…';
+  try{
+    if(!navigator.onLine)throw 0;
+    const r=await fetch('https://world.openfoodfacts.org/api/v2/product/'+encodeURIComponent(code)+'.json?fields=product_name,product_name_es,brands,nutriments');
+    const j=await r.json();const p=j.product;if(!p)throw 0;const n=p.nutriments||{};
+    foodForm({barcode:code,_found:1,name:[p.product_name_es||p.product_name,p.brands?.split(',')[0]].filter(Boolean).join(' · '),kcal:r1(n['energy-kcal_100g']??(n.energy_100g?n.energy_100g/4.184:'')),p:n.proteins_100g??'',c:n.carbohydrates_100g??'',f:n.fat_100g??''},meal);
+  }catch{foodForm({barcode:code},meal);toast('No lo encuentro: rellena los datos de la etiqueta')}
+}
+dlg.addEventListener('close',()=>{scanStop&&scanStop();scanStop=null});
+
 /* ---------- compartir con amigos ---------- */
 let shareT=null;
 function pushShare(){if(!sb||!me)return;clearTimeout(shareT);shareT=setTimeout(()=>{
@@ -446,12 +697,19 @@ $('main').addEventListener('click',e=>{
   else if(D.mon){const[y,m]=UI.month.split('-').map(Number);const n=new Date(y,m-1+Number(D.mon),1);UI.month=ds(n).slice(0,7);render()}
   else if(D.day){UI.sel=D.day;if(D.day.slice(0,7)!==UI.month)UI.month=D.day.slice(0,7);render()}
   else if(D.go){UI.tab=D.go;render();scrollTo(0,0)}
+  else if(D.ev&&D.ev.startsWith('st_'))evalForm(S.evals.find(x=>x.id===D.ev.slice(3)));
   else if(D.ev)evDetail(D.ev,D.d);
   else if(D.dd){UI.sel=addD(UI.sel,Number(D.dd));UI.month=UI.sel.slice(0,7);render()}
-  else if(b.closest('[data-seg]')){const s=b.closest('[data-seg]');s.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))}
+  else if(b.closest('[data-multi]')){b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true')}
+  else if(studyClick(b,D)){}
+  else if(b.id==='mProf')profForm();
+  else if(D.addfood)addFood(D.addfood);
+  else if(D.meal){const m=S.meals.find(x=>x.id===D.meal);const f=S.foods.find(x=>x.id===m.foodId)||{id:m.foodId,name:m.name,kcal:m.kcal/m.grams*100,p:m.p/m.grams*100,c:m.c/m.grams*100,f:m.f/m.grams*100};qtyForm(f,m.meal,m)}
+  else if(b.closest('[data-seg]')){const s=b.closest('[data-seg]');s.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));if(s.dataset.seg==='nap')updSleep()}
   else if(b.id==='saveDay'){const g=id=>$(id);const segv=k=>{const p=document.querySelector(`[data-seg=${k}] [aria-pressed=true]`);return p?Number(p.dataset.v):0};
     const x={};document.querySelectorAll('[data-fx]').forEach(i=>{if(i.value!=='')x[i.dataset.fx]=Number(i.value)});
-    setDay(UI.sel,{sleep:g('fSleep').value,sport:g('fSport').value,sportType:g('fSportT').value.trim(),mood:segv('mood'),sore:segv('sore'),period:g('fPer').checked,note:g('fNote').value,x});render();toast('Día guardado')}
+    const night=sleepHours(g('fBed').value,g('fWake').value);
+    setDay(UI.sel,{bed:g('fBed').value,wake:g('fWake').value,nap:segv('nap'),sleep:night!=null?night:(S.days[UI.sel]?.sleep??''),sport:g('fSport').value,sportType:g('fSportT').value.trim(),mood:segv('mood'),sore:segv('sore'),period:!!g('fPer')?.checked,flow:segv('flow'),sym:[...document.querySelectorAll('[data-multi=sym] [aria-pressed=true]')].map(x=>x.dataset.v),note:g('fNote').value,x});render();toast('Día guardado')}
   else if(D.person){const p=person(D.person);showDays('Días con '+p.name,[D.person]);
     const ed=document.createElement('button');ed.className='btn ghost full';ed.style.marginTop='12px';ed.textContent='Cambiar nombre o borrar';ed.onclick=()=>nameForm('Amigo',p.name,n=>upsert('person',{...p,name:n}),()=>remove('person',p.id));$('dB').appendChild(ed)}
   else if(b.id==='addP')nameForm('Nuevo amigo','',n=>upsert('person',{id:'p_'+rid(),name:n}));
@@ -466,19 +724,23 @@ $('main').addEventListener('click',e=>{
   else if(b.id==='addCat'||D.ecat){const c=D.ecat?cat(D.ecat):{id:'c_'+rid(),name:'',color:'#ff4f6d'};
     nameForm(D.ecat?'Etiqueta':'Nueva etiqueta',c.name,(n,bb)=>upsert('cat',{...c,name:n,color:bb.querySelector('#nC').value}),D.ecat&&S.cats.length>1?()=>remove('cat',c.id):null,`<label class="f"><span>Color</span><input id="nC" type="color" value="${esc(c.color)}"></label>`)}
   else if(b.id==='addField')openD('Nueva estadística',`<label class="f"><span>Qué quieres medir</span><input id="fN" placeholder="Vasos de agua"></label><label class="f"><span>Unidad (opcional)</span><input id="fU" placeholder="vasos"></label><button class="btn acc full" id="fS">Añadir</button>`,bb=>{bb.querySelector('#fS').onclick=()=>{const n=bb.querySelector('#fN').value.trim();if(!n)return;upsert('field',{id:'f_'+rid(),name:n,unit:bb.querySelector('#fU').value.trim()});closeD();render()}});
+  else if(D.gender){UI.gender=D.gender;savePrefs();render();toast('Guardado')}
   else if(D.efield){remove('field',D.efield);render()}
   else if(b.id==='expBtn'){const code=btoa(unescape(encodeURIComponent(JSON.stringify(S))));
     openD('Tu código',`<p class="note">Copia este código y pégalo en "Pegar un código" en otro dispositivo.</p><textarea readonly id="cT" style="min-height:140px;font-size:12px">${esc(code)}</textarea><button class="btn acc full" id="cC" style="margin-top:8px">Copiar</button>`,bb=>{bb.querySelector('#cC').onclick=async()=>{try{await navigator.clipboard.writeText(code);toast('Copiado')}catch{bb.querySelector('#cT').select();toast('Selecciona y copia')}}})}
   else if(b.id==='impBtn')openD('Pegar código',`<p class="note">Esto sustituye lo que tienes ahora por los datos del código.</p><textarea id="iT" style="min-height:140px;font-size:12px"></textarea><button class="btn acc full" id="iS" style="margin-top:8px">Cargar mis datos</button>`,bb=>{bb.querySelector('#iS').onclick=()=>{try{const N=JSON.parse(decodeURIComponent(escape(atob(bb.querySelector('#iT').value.trim()))));if(!N.events||!N.secs)throw 0;
       {Object.keys(M).forEach(id=>put(id,null));}if(0){S.events.forEach(x=>put(x.id,null));S.people.forEach(x=>put(x.id,null));S.cats.forEach(x=>put(x.id,null));S.secs.forEach(x=>put(x.id,null));S.fields.forEach(x=>put(x.id,null));Object.keys(S.days).forEach(d=>put('day_'+d,null))}
-      S=Object.assign({secs:[],cats:[],people:[],events:[],days:{},fields:[]},N);delete S.init;S.init=false;ensureInit();
-      S.people.forEach(x=>put(x.id,{kind:'person',...x}));S.events.forEach(x=>put(x.id,{kind:'event',...x}));S.fields.forEach(x=>put(x.id,{kind:'field',...x}));Object.values(S.days).forEach(x=>put('day_'+x.date,{kind:'day',...x}));
+      S=Object.assign({secs:[],cats:[],people:[],events:[],days:{},fields:[],subjects:[],evals:[],study:null,foods:[],meals:[],mprof:null},N);delete S.init;S.init=false;ensureInit();
+      S.people.forEach(x=>put(x.id,{kind:'person',...x}));S.events.forEach(x=>put(x.id,{kind:'event',...x}));S.fields.forEach(x=>put(x.id,{kind:'field',...x}));Object.values(S.days).forEach(x=>put('day_'+x.date,{kind:'day',...x}));S.subjects.forEach(x=>put(x.id,{kind:'subject',...x}));S.evals.forEach(x=>put(x.id,{kind:'eval',...x}));if(S.study)put('study',{kind:'study',...S.study});S.foods.forEach(x=>put(x.id,{kind:'food',...x}));S.meals.forEach(x=>put(x.id,{kind:'meal',...x}));if(S.mprof)put('mprof',{kind:'mprof',...S.mprof});
       saveLocal();closeD();render();toast('Datos cargados')}catch{toast('Ese código no es válido')}}})
 });
 $('main').addEventListener('change',e=>{const s=e.target.dataset?.share;if(!s)return;UI.share=e.target.checked?[...new Set([...UI.share,s])]:UI.share.filter(x=>x!==s);savePrefs();toast('Compartido actualizado')});
 
+function updSleep(){const c=$('sleepCalc');if(!c)return;const n=sleepHours($('fBed').value,$('fWake').value);const z=Number(document.querySelector('[data-seg=nap] [aria-pressed=true]')?.dataset.v||0);c.textContent=sleepText(n??S.days[UI.sel]?.sleep,z)}
+$('main').addEventListener('input',e=>{if(e.target.id==='fBed'||e.target.id==='fWake')updSleep()});
 /* ---------- cuenta y sincronización ---------- */
-$('main').addEventListener('change',e=>{if(e.target.id==='myName'){UI.myName=e.target.value.trim();savePrefs();toast('Nombre guardado')}});
+$('main').addEventListener('change',e=>{if(e.target.id==='macTog'){UI.macros=e.target.checked;savePrefs();render();toast(UI.macros?'Ya tienes la pestaña Comida':'Pestaña Comida oculta')}
+  else if(e.target.id==='myName'){UI.myName=e.target.value.trim();savePrefs();toast('Nombre guardado')}});
 $('main').addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b)return;
   const msg=t=>{const m=$('lgMsg');if(m)m.textContent=t};
