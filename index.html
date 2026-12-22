@@ -22,6 +22,7 @@
 --acc:#ff4f6d;--accInk:#fff;--sup:light-dark(#1d1b2e,#f2f0f8);--teal:#17a398;--top:light-dark(#1d1b2e,#0d0b16)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
 html,body{height:100%;overflow:hidden}
 body{display:flex;flex-direction:column;height:100vh;height:100dvh}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Figtree,system-ui,sans-serif;overflow-x:clip}
@@ -37,12 +38,12 @@ header h1{font-size:26px;font-weight:800;flex:1}
 header small{color:#c9c4dd;font-size:13px}
 .ibtn{width:44px;height:44px;border-radius:12px;border:0;background:rgba(255,255,255,.12);color:#fff;font-size:22px;display:grid;place-items:center}
 main{padding:14px 16px 90px}
-nav{flex:none;position:relative;background:var(--bg);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom);z-index:6}
+nav{flex:none;position:relative;background:var(--bg);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:max(2px,calc(env(safe-area-inset-bottom) - 20px));z-index:6}
 nav div{display:flex;max-width:560px;width:100%}
-nav button{flex:1;border:0;background:none;padding:8px 2px 10px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;color:var(--mute);min-height:58px}
+nav button{flex:1;border:0;background:none;padding:6px 2px 4px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;color:var(--mute);min-height:58px}
 nav button svg{width:24px;height:24px}
 nav button[aria-current=page]{color:var(--acc);font-weight:700}
-.fab{position:fixed;right:max(18px,calc(50% - 262px));bottom:calc(74px + env(safe-area-inset-bottom));width:60px;height:60px;border-radius:20px;border:0;background:var(--acc);color:#fff;font-size:34px;line-height:1;box-shadow:0 8px 24px rgba(255,79,109,.45);z-index:7}
+.fab{position:fixed;right:max(18px,calc(50% - 262px));bottom:calc(66px + max(2px,calc(env(safe-area-inset-bottom) - 20px)));width:60px;height:60px;border-radius:20px;border:0;background:var(--acc);color:#fff;font-size:34px;line-height:1;box-shadow:0 8px 24px rgba(255,79,109,.45);z-index:7}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}
 .chip{flex:none;border:1.5px solid var(--line);background:var(--bg);border-radius:999px;padding:8px 14px;min-height:40px;font-size:14px;font-weight:600;display:inline-flex;align-items:center;gap:7px}
 .chip[aria-pressed=true]{background:var(--sup);color:var(--bg);border-color:var(--sup)}
@@ -188,7 +189,7 @@ const DEF={
   fields:[]
 };
 /* ---------- estado ---------- */
-const APPV='7 (22 dic)';
+const APPV='8 (22 dic)';
 const CFG=window.MIDIA_CONFIG||{};
 let M=ls.get('midia_m',{}),dirty=ls.get('midia_dirty',{});
 let S;
@@ -299,20 +300,20 @@ function vCal(){
   h+='<div class="grid">'+['L','M','X','J','V','S','D'].map(x=>`<div class="wd">${x}</div>`).join('');
   for(let i=0;i<42;i++){const d=addD(start,i);const evs=eventsOn(d);
     const cls=['day',d.slice(0,7)!==UI.month?'out':'',d===t?'today':'',!showCycle()?'':S.days[d]?.period?'per':predicted(d,C)?'pred':fertile(d,C)?'fer':''].join(' ');
-    h+=`<button class="${cls}" data-day="${d}" aria-selected="${d===UI.sel}" aria-label="${fmt(d)}, ${evs.length} planes"><b>${pd(d).getDate()}</b><span class="dots">${evs.slice(0,6).map(e=>`<i style="background:${esc(cat(e.catId).color)}"></i>`).join('')}</span></button>`}
+    h+=`<button class="${cls}" data-day="${d}" aria-selected="${d===UI.sel}" aria-label="${fmt(d)}, ${evs.length} planes"><b>${pd(d).getDate()}</b><span class="dots">${evs.slice(0,6).map(e=>`<i style="background:${esc(evColor(e))}"></i>`).join('')}</span></button>`}
   h+='</div>';
   const evs=eventsOn(UI.sel);const dd=S.days[UI.sel];
   h+=`<div class="sec"><h3><span>${Fmt(UI.sel)}</span></h3>`;
   h+=evs.length?evs.map(itemHTML).join(''):'<p class="empty">Nada apuntado este día. Pulsa + para añadir.</p>';
   h+=`<button class="item" data-go="dia"><span class="bar" style="background:var(--teal)"></span><span class="grow"><span class="t">${dd?'Tu registro del día':'Registrar cómo ha ido el día'}</span><br><span class="s">${dd?daySummary(dd):'Sueño, deporte, ánimo, regla…'}</span></span><span aria-hidden="true">›</span></button></div>`;
   const up=[];for(let d=t,i=0;i<30;i++,d=addD(d,1))eventsOn(d,true).filter(e=>e.type==='examen'||e.type==='entrega').forEach(e=>up.push([d,e]));
-  if(up.length)h+=`<div class="sec"><h3><span>Próximos exámenes y entregas</span></h3>${up.slice(0,6).map(([d,e])=>{const n=diffD(t,d);return `<button class="item" data-ev="${e.id}" data-d="${d}"><span class="bar" style="background:${esc(cat(e.catId).color)}"></span><span class="grow"><span class="t">${esc(e.title)}</span><br><span class="s">${fmtS(d)} · ${esc(sec(e.secId).name)}</span></span><span class="pill">${n===0?'Hoy':n===1?'Mañana':'En '+n+' días'}</span></button>`}).join('')}</div>`;
+  if(up.length)h+=`<div class="sec"><h3><span>Próximos exámenes y entregas</span></h3>${up.slice(0,6).map(([d,e])=>{const n=diffD(t,d);return `<button class="item" data-ev="${e.id}" data-d="${d}"><span class="bar" style="background:${esc(evColor(e))}"></span><span class="grow"><span class="t">${esc(e.title)}</span><br><span class="s">${fmtS(d)} · ${esc(sec(e.secId).name)}</span></span><span class="pill">${n===0?'Hoy':n===1?'Mañana':'En '+n+' días'}</span></button>`}).join('')}</div>`;
   return h;
 }
 function daySummary(d){const p=[];if(d.sleep)p.push(d.sleep+' h sueño'+(Number(d.nap)?' + siesta':''));if(d.sport)p.push(d.sport+' h deporte');if(d.mood)p.push('ánimo '+d.mood+'/5');if(d.sore)p.push('agujetas');if(d.period)p.push('regla');return p.join(' · ')||'Registrado'}
 function itemHTML(e){
-  const c=cat(e.catId);const d=UI.sel;let sub=[TYPES.find(t=>t[0]===e.type)?.[1]||'Evento',sec(e.secId).name];
-  if(e.type==='quedada'&&e.people?.length)sub.push('con '+e.people.map(p=>person(p).name).join(', '));
+  const c={color:evColor(e)};const d=UI.sel;let sub=[e.sport||sec(e.secId).name];
+  if(e.people?.length)sub.push('con '+e.people.map(p=>person(p).name).join(', '));
   if(e.type==='partido'){const o=e.occ?.[d];sub.push(o?.res?('vs '+(o.rival||e.rival||'?')+' · '+o.res):(d<=today()?'Falta el resultado':'vs '+(e.rival||'por decidir')))}
   if(e.rep&&e.rep!=='no')sub.push('↻');
   return `<button class="item" data-ev="${e.id}" data-d="${d}"><span class="tm">${esc(e.time||'Todo')}</span><span class="bar" style="background:${esc(c.color)}"></span><span class="grow"><span class="t">${esc(e.title)}</span><br><span class="s">${esc(sub.join(' · '))}</span></span></button>`;
@@ -351,7 +352,7 @@ function vDia(){
   return h;
 }
 function vAmi(){
-  const qd=S.events.filter(e=>e.type==='quedada');const t=today();
+  const qd=S.events.filter(e=>e.people?.length);const t=today();
   const cnt=id=>qd.filter(e=>e.people?.includes(id)).reduce((n,e)=>n+occList(e,e.date,t<e.date?e.date:t).length,0);
   let h=`<div class="sec" style="margin-top:0"><h3><span>Tus amigos</span><button class="chip" id="addP">+ Añadir</button></h3>`;
   h+=S.people.length?S.people.map(p=>`<button class="item" data-person="${p.id}"><span class="bar" style="background:var(--teal)"></span><span class="grow"><span class="t">${esc(p.name)}</span><br><span class="s">${cnt(p.id)} quedadas apuntadas</span></span><span aria-hidden="true">›</span></button>`).join(''):'<p class="empty">Añade amigos aquí o al crear una quedada.</p>';
@@ -387,7 +388,6 @@ function vAju(){
   ${(()=>{const T=targets();return T?`<p class="note">Tu objetivo diario: <b>${T.kcal} kcal</b> · proteína ${T.p} g · hidratos ${T.c} g · grasa ${T.f} g</p>`:''})()}</div></div>`;
   h+=`<div class="sec"><h3><span>Apartados de la app</span></h3><div class="card"><label class="rowf"><input type="checkbox" id="macTog" ${UI.macros?'checked':''}><span><b>Comida y macros</b><br><span class="note">Pestaña Comida para apuntar lo que comes.</span></span></label></div></div>`;
   h+=`<div class="sec"><h3><span>Apartados del calendario</span><button class="chip" id="addSec">+ Nuevo</button></h3><div class="card">${S.secs.map(s=>`<div class="lrow"><span class="grow">${esc(s.name)}</span><button class="sm" data-esec="${s.id}">Editar</button></div>`).join('')||'<p class="empty">Sin apartados</p>'}</div><p class="note">En el calendario puedes ver un apartado solo o varios a la vez.</p></div>`;
-  h+=`<div class="sec"><h3><span>Colores y etiquetas</span><button class="chip" id="addCat">+ Nuevo</button></h3><div class="card">${S.cats.map(c=>`<div class="lrow"><span class="dot" style="background:${esc(c.color)};width:18px;height:18px"></span><span class="grow">${esc(c.name)}</span><button class="sm" data-ecat="${c.id}">Editar</button></div>`).join('')}</div></div>`;
   h+=`<div class="sec"><h3><span>Estadísticas extra</span><button class="chip" id="addField">+ Nueva</button></h3><div class="card">${S.fields.map(f=>`<div class="lrow"><span class="grow">${esc(f.name)}${f.unit?' ('+esc(f.unit)+')':''}</span><button class="sm" data-efield="${f.id}">Quitar</button></div>`).join('')||'<p class="empty" style="padding:0">Añade lo que quieras medir: vasos de agua, pasos, horas de estudio…</p>'}</div></div>`;
   h+=`<p class="note" style="text-align:center;margin-top:24px">Versión ${APPV}</p>`;
   h+=`<div class="sec"><h3><span>Copia de seguridad</span></h3><div class="card"><p class="note" style="margin-top:0">Copia un código con todos tus datos, o pega el de tu versión anterior para traerlos aquí.</p><div class="two"><button class="btn ghost" id="expBtn">Copiar mi código</button><button class="btn ghost" id="impBtn">Pegar un código</button></div></div></div>`;
@@ -402,35 +402,59 @@ $('dX').onclick=closeD;
 dlg.addEventListener('click',e=>{if(e.target===dlg)closeD()});
 const opts=(arr,v,lab=x=>x.name)=>arr.map(x=>`<option value="${esc(x.id)}" ${x.id===v?'selected':''}>${esc(lab(x))}</option>`).join('');
 
+const PAL=['#ff4f6d','#ff5fa2','#ff8a1f','#e0b000','#17a398','#2f80ed','#7b61ff','#8e44ff','#1d1b2e','#8e8aa3'];
+const evColor=e=>e.color||evColor(e);
+function detectType(t){t=noAcc(t);
+  if(/partido/.test(t))return'partido';
+  if(/entren|gym|gimnasio|crossfit|correr|running|yoga|pilates|natacion|padel|tenis|spinning/.test(t))return'entreno';
+  if(/examen|parcial|recuperacion|selectividad|ebau|pau\b/.test(t))return'examen';
+  if(/entrega|trabajo|practica|proyecto|tfg|tfm/.test(t))return'entrega';
+  if(/quedada|quedar|cena|comida con|cafe con|cumple|fiesta|salir|cine|plan con/.test(t))return'quedada';
+  return'evento'}
+function recentEvents(){const seen=new Set(),r=[];S.events.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')).forEach(e=>{const k=noAcc(e.title.trim());if(!seen.has(k)){seen.add(k);r.push(e)}});return r}
+function lastLike(title){const k=noAcc(title.trim()),ty=detectType(title);const R=recentEvents();return R.find(e=>noAcc(e.title.trim())===k)||(ty!=='evento'?R.find(e=>(e.type||detectType(e.title))===ty):null)}
 function evForm(e,d){
-  const isNew=!e||!!e._new;e=e?JSON.parse(JSON.stringify(e)):{id:'e_'+rid(),title:'',type:'evento',date:d||UI.sel,time:'',end:'',secId:visSecs()[0]||S.secs[0]?.id,catId:S.cats[0]?.id,rep:'no',until:'',people:[],rival:'',note:'',occ:{}};
-  const typeCat={examen:'c_exa',entrega:'c_ent',entreno:'c_fut',quedada:'c_qd'};
+  const isNew=!e||!!e._new;e=e?JSON.parse(JSON.stringify(e)):{id:'e_'+rid(),title:'',type:'evento',date:d||UI.sel,time:'',end:'',secId:visSecs()[0]||S.secs[0]?.id,rep:'no',until:'',people:[],rival:'',sport:'',note:'',occ:{}};
+  let color=isNew&&!e.color?null:evColor(e),picked=!isNew||!!e.color;
   const pp=new Set(e.people||[]);
-  const html=`<label class="f"><span>Qué es</span><input id="eTitle" value="${esc(e.title)}" placeholder="Examen de mates, partido, cena…"></label>
-  <div class="f"><span style="display:block;font-size:14px;font-weight:700;margin-bottom:5px">Tipo</span><div class="seg" id="eType">${TYPES.map(([k,n])=>`<button type="button" data-v="${k}" aria-pressed="${e.type===k}">${n}</button>`).join('')}</div></div>
+  const rec=recentEvents().slice(0,8);
+  const rivals=[...new Set(S.events.flatMap(x=>[x.rival,...Object.values(x.occ||{}).map(o=>o.rival)]).filter(Boolean))];
+  const sports=[...new Set(S.events.map(x=>x.sport).filter(Boolean))];
+  const usedCols=[...new Set(S.events.map(evColor))].filter(c=>!PAL.includes(c)).slice(0,6);
+  const html=`<label class="f"><span>Qué es</span><input id="eTitle" value="${esc(e.title)}" placeholder="Escribe lo que es: partido, examen de mates, cena…" autocomplete="off"></label>
+  ${isNew&&rec.length?`<div class="chips" id="eRec" style="margin-top:-4px">${rec.map(x=>`<button type="button" class="chip" data-rec="${esc(x.id)}"><span class="dot" style="background:${esc(evColor(x))}"></span>${esc(x.title)}</button>`).join('')}</div>`:''}
+  <label class="f" id="rivW" hidden><span>Contra quién</span><input id="eRival" list="rivL" value="${esc(e.rival||'')}" placeholder="Equipo rival"><datalist id="rivL">${rivals.map(r=>`<option value="${esc(r)}">`).join('')}</datalist></label>
+  <label class="f" id="spW" hidden><span>Qué deporte</span><input id="eSport" list="spL" value="${esc(e.sport||'')}" placeholder="Fútbol, gimnasio, pádel…"><datalist id="spL">${sports.map(r=>`<option value="${esc(r)}">`).join('')}</datalist></label>
+  <div class="f"><span style="display:block;font-size:14px;font-weight:700;margin-bottom:5px">Color</span><div class="rowf" id="eCol" style="flex-wrap:wrap;gap:8px">${[...usedCols,...PAL].map(c=>`<button type="button" data-col="${esc(c)}" aria-label="Color ${esc(c)}" style="width:36px;height:36px;border-radius:50%;border:3px solid var(--bg);background:${esc(c)};box-shadow:0 0 0 2px ${c===color?'var(--ink)':'transparent'}"></button>`).join('')}<input id="eColC" type="color" value="${esc(color||'#ff4f6d')}" aria-label="Otro color" style="width:44px;min-height:40px;height:40px"></div></div>
   <div class="two" style="margin-top:12px"><label class="f"><span>Día</span><input id="eDate" type="date" value="${esc(e.date)}"></label><label class="f"><span>Repetir</span><select id="eRep">${REPS.map(([k,n])=>`<option value="${k}" ${e.rep===k?'selected':''}>${n}</option>`).join('')}</select></label></div>
   <div class="two"><label class="f"><span>Empieza</span><input id="eTime" type="time" value="${esc(e.time)}"></label><label class="f"><span>Acaba</span><input id="eEnd" type="time" value="${esc(e.end)}"></label></div>
   <label class="f" id="untilW" ${e.rep==='no'?'hidden':''}><span>Repetir hasta (opcional)</span><input id="eUntil" type="date" value="${esc(e.until||'')}"></label>
-  <div class="two"><label class="f"><span>Apartado</span><select id="eSec">${opts(S.secs,e.secId)}</select></label><label class="f"><span>Color</span><select id="eCat">${opts(S.cats,e.catId)}</select></label></div>
-  <div id="qdW" ${e.type==='quedada'?'':'hidden'}><div class="f"><span style="display:block;font-size:14px;font-weight:700;margin-bottom:5px">¿Con quién?</span><div class="seg" id="ePeople">${S.people.map(p=>`<button type="button" data-p="${p.id}" aria-pressed="${pp.has(p.id)}">${esc(p.name)}</button>`).join('')}</div>
-  <div class="rowf" style="margin-top:8px"><input id="eNewP" placeholder="Añadir amigo nuevo"><button type="button" class="btn ghost" id="eAddP">Añadir</button></div></div></div>
-  <label class="f" id="rivW" ${e.type==='partido'?'':'hidden'}><span>Contra quién</span><input id="eRival" value="${esc(e.rival||'')}" placeholder="Nombre del equipo rival"></label>
+  <label class="f"><span>Apartado</span><select id="eSec">${opts(S.secs,e.secId)}</select></label>
+  <div class="f"><span style="display:block;font-size:14px;font-weight:700;margin-bottom:5px">¿Con quién? (opcional)</span><div class="seg" id="ePeople">${S.people.map(p=>`<button type="button" data-p="${p.id}" aria-pressed="${pp.has(p.id)}">${esc(p.name)}</button>`).join('')}</div>
+  <div class="rowf" style="margin-top:8px"><input id="eNewP" placeholder="Añadir amigo nuevo"><button type="button" class="btn ghost" id="eAddP">Añadir</button></div></div>
   <label class="f"><span>Notas</span><textarea id="eNote">${esc(e.note||'')}</textarea></label>
   <button class="btn acc full" id="eSave">${isNew?'Añadir al calendario':'Guardar cambios'}</button>
   ${isNew?'':`<div class="two" style="margin-top:10px">${e.rep!=='no'?'<button class="btn danger" id="eSkip">Quitar solo este día</button>':''}<button class="btn danger" id="eDel" ${e.rep==='no'?'style="grid-column:1/-1"':''}>${e.rep!=='no'?'Borrar todos':'Borrar'}</button></div>`}`;
   openD(isNew?'Nuevo plan':'Editar plan',html,b=>{
     const g=id=>b.querySelector('#'+id);
-    g('eType').onclick=ev=>{const t=ev.target.closest('button');if(!t)return;e.type=t.dataset.v;g('eType').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===t));
-      g('qdW').hidden=e.type!=='quedada';g('rivW').hidden=e.type!=='partido';
-      const c=typeCat[e.type];if(c&&S.cats.some(x=>x.id===c))g('eCat').value=c;
-      if(e.type==='partido'||e.type==='entreno'){const s=S.secs.find(x=>/deporte/i.test(x.name));if(s)g('eSec').value=s.id}
-      if(e.type==='examen'||e.type==='entrega'){const s=S.secs.find(x=>/estudi/i.test(x.name));if(s)g('eSec').value=s.id}};
+    const setCol=c=>{color=c;g('eColC').value=c;g('eCol').querySelectorAll('[data-col]').forEach(x=>x.style.boxShadow='0 0 0 2px '+(x.dataset.col===c?'var(--ink)':'transparent'))};
+    let secTouched=!isNew;const sync=()=>{const ty=detectType(g('eTitle').value);g('rivW').hidden=ty!=='partido';g('spW').hidden=ty!=='entreno';
+      if(!secTouched){const re=ty==='partido'||ty==='entreno'?/deporte/i:ty==='examen'||ty==='entrega'?/estudi/i:ty==='quedada'?/vida/i:null;const s2=re&&S.secs.find(x=>re.test(x.name));if(s2)g('eSec').value=s2.id}};
+    g('eSec').onchange=()=>secTouched=true;
+    const fromPrev=(x,full)=>{if(!x)return;if(!picked)setCol(evColor(x));if(full||isNew)g('eSec').value=x.secId||g('eSec').value;
+      if(x.sport&&!g('eSport').value)g('eSport').value=x.sport;if(full&&x.time&&!g('eTime').value){g('eTime').value=x.time;g('eEnd').value=x.end||''}};
+    sync();
+    g('eTitle').oninput=()=>{sync();if(isNew)fromPrev(lastLike(g('eTitle').value),false)};
+    g('eRec')&&(g('eRec').onclick=ev=>{const t=ev.target.closest('[data-rec]');if(!t)return;const x=S.events.find(y=>y.id===t.dataset.rec);g('eTitle').value=x.title;picked=false;fromPrev(x,true);sync()});
+    g('eCol').onclick=ev=>{const t=ev.target.closest('[data-col]');if(!t)return;picked=true;setCol(t.dataset.col)};
+    g('eColC').oninput=()=>{picked=true;setCol(g('eColC').value)};
     g('eRep').onchange=()=>g('untilW').hidden=g('eRep').value==='no';
     g('ePeople').onclick=ev=>{const t=ev.target.closest('button');if(!t)return;const id=t.dataset.p;pp.has(id)?pp.delete(id):pp.add(id);t.setAttribute('aria-pressed',pp.has(id))};
     g('eAddP').onclick=()=>{const n=g('eNewP').value.trim();if(!n)return;const p={id:'p_'+rid(),name:n};upsert('person',p);pp.add(p.id);
       const bt=document.createElement('button');bt.type='button';bt.dataset.p=p.id;bt.setAttribute('aria-pressed','true');bt.textContent=n;g('ePeople').appendChild(bt);g('eNewP').value=''};
-    g('eSave').onclick=()=>{const t=g('eTitle').value.trim();if(!t){g('eTitle').focus();toast('Ponle un nombre');return}
-      Object.assign(e,{title:t,date:g('eDate').value||e.date,time:g('eTime').value,end:g('eEnd').value,rep:g('eRep').value,until:g('eRep').value==='no'?'':g('eUntil').value,secId:g('eSec').value,catId:g('eCat').value,people:[...pp],rival:g('eRival').value.trim(),note:g('eNote').value});
+    g('eSave').onclick=()=>{const t=g('eTitle').value.trim();if(!t){g('eTitle').focus();toast('Escribe qué es');return}
+      const ty=detectType(t);
+      Object.assign(e,{title:t,type:ty,color:color||PAL[S.events.length%PAL.length],date:g('eDate').value||e.date,time:g('eTime').value,end:g('eEnd').value,rep:g('eRep').value,until:g('eRep').value==='no'?'':g('eUntil').value,secId:g('eSec').value,people:[...pp],rival:ty==='partido'?g('eRival').value.trim():(e.rival||''),sport:ty==='entreno'?g('eSport').value.trim():(e.sport||''),note:g('eNote').value});
       delete e._new;upsert('event',e);closeD();UI.sel=e.date>UI.sel&&isNew?e.date:UI.sel;render();toast(isNew?'Añadido':'Guardado')};
     g('eDel')&&(g('eDel').onclick=()=>{remove('event',e.id);closeD();render();toast('Borrado')});
     g('eSkip')&&(g('eSkip').onclick=()=>{e.skip=[...(e.skip||[]),d];delete e._new;upsert('event',e);closeD();render();toast('Quitado ese día')});
@@ -454,7 +478,7 @@ function evDetail(id,d){
 }
 function daysWith(ids){
   const t=today(),r=[];
-  S.events.filter(e=>e.type==='quedada'&&ids.every(i=>e.people?.includes(i))).forEach(e=>{const to=e.rep==='no'?e.date:(e.until&&e.until<addD(t,60)?e.until:addD(t,60));occList(e,e.date,to).forEach(d=>r.push([d,e]))});
+  S.events.filter(e=>ids.every(i=>e.people?.includes(i))).forEach(e=>{const to=e.rep==='no'?e.date:(e.until&&e.until<addD(t,60)?e.until:addD(t,60));occList(e,e.date,to).forEach(d=>r.push([d,e]))});
   return r.sort((a,b)=>b[0].localeCompare(a[0]));
 }
 function showDays(title,ids){
