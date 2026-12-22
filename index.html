@@ -188,7 +188,7 @@ const DEF={
   fields:[]
 };
 /* ---------- estado ---------- */
-const APPV='5 (22 dic)';
+const APPV='6 (22 dic)';
 const CFG=window.MIDIA_CONFIG||{};
 let M=ls.get('midia_m',{}),dirty=ls.get('midia_dirty',{});
 let S;
@@ -805,10 +805,31 @@ async function sync(manual){
   }catch(err){console.log(err);setSync(false,'No se pudo sincronizar, está guardado en el móvil')}
   finally{syncing=false;if(Object.keys(dirty).length&&!syncT&&navigator.onLine)syncT=setTimeout(()=>{syncT=null;sync()},8000)}
 }
+function welcome(){
+  openD('Bienvenida a Mi día',`<div style="text-align:center;margin:-4px 0 12px"><img src="icon-180.png" alt="" width="72" height="72" style="border-radius:18px"></div>
+  <p style="margin:0 0 12px">Entra con tu email para que tus datos se guarden en tu cuenta y no se pierdan nunca, aunque cambies de móvil.</p>
+  <label class="f"><span>Email</span><input id="wE" type="email" inputmode="email" autocomplete="email"></label>
+  <label class="f"><span>Contraseña (mínimo 6 caracteres)</span><input id="wP" type="password" autocomplete="current-password"></label>
+  <div class="two"><button class="btn acc" id="wIn">Entrar</button><button class="btn ghost" id="wUp">Crear cuenta</button></div>
+  <p class="note" id="wM"></p>
+  <button class="btn ghost full" id="wSkip" style="margin-top:6px;background:none">Ahora no</button>`,b=>{
+    const g=id=>b.querySelector('#'+id),msg=t=>g('wM').textContent=t;
+    const go=async up=>{const email=g('wE').value.trim(),password=g('wP').value;
+      if(!email||password.length<6){msg('Escribe tu email y una contraseña de al menos 6 caracteres.');return}
+      if(!navigator.onLine){msg('Necesitas internet para entrar la primera vez.');return}
+      msg('Un momento…');const r=up?await sb.auth.signUp({email,password}):await sb.auth.signInWithPassword({email,password});
+      if(r.error){msg(/invalid login/i.test(r.error.message)?'Email o contraseña incorrectos. Si es tu primera vez, pulsa Crear cuenta.':/not confirmed/i.test(r.error.message)?'Primero confirma tu email: abre el correo que te hemos enviado y luego pulsa Entrar.':/already/i.test(r.error.message)?'Ese email ya tiene cuenta: pulsa Entrar.':r.error.message);return}
+      if(up&&!r.data.session){msg('Te hemos enviado un correo. Ábrelo, pulsa el enlace para confirmar y vuelve aquí a pulsar Entrar.');g('wUp').hidden=true;return}
+      ls.set('midia_welcomed',true);closeD();UI.tab='aju';render();toast('¡Dentro! Ahora completa tus datos')};
+    g('wIn').onclick=()=>go(false);g('wUp').onclick=()=>go(true);
+    g('wSkip').onclick=()=>{ls.set('midia_welcomed',true);closeD();toast('Puedes entrar cuando quieras desde Perfil')};
+  });
+}
 function setUser(u){
   const was=me?.id;me=u?{id:u.id,email:u.email}:null;
   if(me){setSync(false,'Sincronizando…');if(was!==me.id)sync()}else setSync(false,sb?'Guardado en el móvil · entra con tu email en Perfil':'Guardado en el móvil');
   if(UI.tab==='aju'||UI.tab==='ami')render();
+  if(!me&&sb&&!ls.get('midia_welcomed',false)&&!dlg.open)welcome();
 }
 
 /* ---------- arranque ---------- */
