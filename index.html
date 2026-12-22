@@ -188,6 +188,7 @@ const DEF={
   fields:[]
 };
 /* ---------- estado ---------- */
+const APPV='5 (22 dic)';
 const CFG=window.MIDIA_CONFIG||{};
 let M=ls.get('midia_m',{}),dirty=ls.get('midia_dirty',{});
 let S;
@@ -388,6 +389,7 @@ function vAju(){
   h+=`<div class="sec"><h3><span>Apartados del calendario</span><button class="chip" id="addSec">+ Nuevo</button></h3><div class="card">${S.secs.map(s=>`<div class="lrow"><span class="grow">${esc(s.name)}</span><button class="sm" data-esec="${s.id}">Editar</button></div>`).join('')||'<p class="empty">Sin apartados</p>'}</div><p class="note">En el calendario puedes ver un apartado solo o varios a la vez.</p></div>`;
   h+=`<div class="sec"><h3><span>Colores y etiquetas</span><button class="chip" id="addCat">+ Nuevo</button></h3><div class="card">${S.cats.map(c=>`<div class="lrow"><span class="dot" style="background:${esc(c.color)};width:18px;height:18px"></span><span class="grow">${esc(c.name)}</span><button class="sm" data-ecat="${c.id}">Editar</button></div>`).join('')}</div></div>`;
   h+=`<div class="sec"><h3><span>Estadísticas extra</span><button class="chip" id="addField">+ Nueva</button></h3><div class="card">${S.fields.map(f=>`<div class="lrow"><span class="grow">${esc(f.name)}${f.unit?' ('+esc(f.unit)+')':''}</span><button class="sm" data-efield="${f.id}">Quitar</button></div>`).join('')||'<p class="empty" style="padding:0">Añade lo que quieras medir: vasos de agua, pasos, horas de estudio…</p>'}</div></div>`;
+  h+=`<p class="note" style="text-align:center;margin-top:24px">Versión ${APPV}</p>`;
   h+=`<div class="sec"><h3><span>Copia de seguridad</span></h3><div class="card"><p class="note" style="margin-top:0">Copia un código con todos tus datos, o pega el de tu versión anterior para traerlos aquí.</p><div class="two"><button class="btn ghost" id="expBtn">Copiar mi código</button><button class="btn ghost" id="impBtn">Pegar un código</button></div></div></div>`;
   return h;
 }
@@ -821,7 +823,11 @@ if(CFG.url&&CFG.key&&window.supabase){
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')sync()});
   setInterval(()=>sync(),60000);
 }else setUser(null);
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(e=>console.log('sw',e));
+if('serviceWorker' in navigator){
+  const had=!!navigator.serviceWorker.controller;let reloaded=false;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!reloaded&&!dlg.open){reloaded=true;location.reload()}});
+  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')r.update()})}).catch(e=>console.log('sw',e));
+}
 }
 </script>
 </body>
