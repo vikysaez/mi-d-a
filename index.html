@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Mi día a día</title>
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/svg+xml" href="icon.svg">
@@ -23,6 +23,11 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
+html{touch-action:manipulation;-webkit-text-size-adjust:100%}
+button,a,input,select,label{touch-action:manipulation}
+.day.bd{background:light-dark(#ffe08a,#5a4a10)}
+.day.bd b::after{content:'';display:block}
+.bdl{font-size:9px;font-weight:800;line-height:1;color:light-dark(#7a5a00,#ffe08a);max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 html,body{height:100%;overflow:hidden}
 body{display:flex;flex-direction:column;height:100vh;height:100dvh}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Figtree,system-ui,sans-serif;overflow-x:clip}
@@ -143,7 +148,7 @@ dialog .x{width:44px;height:44px;border-radius:12px;border:0;background:var(--pa
 <body>
 <div id="app">
 <header>
-  <div class="row"><h1 id="ttl">Calendario</h1><button class="ibtn" id="todayBtn" aria-label="Ir a hoy" style="width:auto;padding:0 14px;font-size:15px;font-weight:700">Hoy</button></div>
+  <div class="row"><h1 id="ttl">Calendario</h1><button class="ibtn" id="searchBtn" aria-label="Buscar"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button><button class="ibtn" id="todayBtn" aria-label="Ir a hoy" style="width:auto;padding:0 14px;font-size:15px;font-weight:700">Hoy</button></div>
   <div class="sync" id="sync"><i></i><span>Guardado en este dispositivo</span></div>
 </header>
 <main id="main"><p class="empty">Cargando…</p></main>
@@ -164,10 +169,13 @@ dialog .x{width:44px;height:44px;border-radius:12px;border:0;background:var(--pa
 <script>
 {
 /* ---------- utilidades ---------- */
+addEventListener('error',e=>{try{toast('Algo ha fallado: '+(e.message||'error'))}catch{}});
+addEventListener('unhandledrejection',e=>{console.log(e.reason)});
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const rid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
 const pad=n=>String(n).padStart(2,'0');
+const noAcc=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 const ds=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const pd=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
 const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
@@ -189,7 +197,7 @@ const DEF={
   fields:[]
 };
 /* ---------- estado ---------- */
-const APPV='9 (22 dic)';
+const APPV='10 (23 dic)';
 const CFG=window.MIDIA_CONFIG||{};
 let M=ls.get('midia_m',{}),dirty=ls.get('midia_dirty',{});
 let S;
@@ -208,13 +216,13 @@ function ensureInit(){
 }
 function save(kind,obj){ensureInit();put(kind==='day'?'day_'+obj.date:obj.id,{kind,...obj});pushShare()}
 function del(kind,id){put(kind==='day'?'day_'+id:id,null);pushShare()}
-const LIST={sec:'secs',cat:'cats',person:'people',event:'events',field:'fields',subject:'subjects',eval:'evals',food:'foods',meal:'meals'};
+const LIST={sec:'secs',cat:'cats',person:'people',event:'events',field:'fields',subject:'subjects',eval:'evals',food:'foods',meal:'meals',bday:'bdays'};
 function upsert(kind,obj){const a=S[LIST[kind]];const i=a.findIndex(x=>x.id===obj.id);i<0?a.push(obj):a[i]=obj;save(kind,obj)}
 function remove(kind,id){S[LIST[kind]]=S[LIST[kind]].filter(x=>x.id!==id);del(kind,id)}
 function setDay(d,obj){obj.date=d;S.days[d]=obj;save('day',obj)}
 function savePrefs(){put('prefs',{kind:'prefs',share:UI.share,allow:UI.allow,name:UI.myName,gender:UI.gender||'',macros:!!UI.macros});pushShare()}
 function fromDocs(docs){
-  const N={init:false,secs:[],cats:[],people:[],events:[],days:{},fields:[],subjects:[],evals:[],study:null,foods:[],meals:[],mprof:null};
+  const N={init:false,secs:[],cats:[],people:[],events:[],days:{},fields:[],subjects:[],evals:[],study:null,foods:[],meals:[],mprof:null,bdays:[]};
   docs.forEach(d=>{const o={...d};const k=o.kind;delete o.kind;
     if(k==='meta')N.init=true;else if(k==='prefs'){UI.share=o.share||[];UI.allow=o.allow||[];UI.myName=o.name||'';UI.gender=o.gender||'';UI.macros=o.macros!==false}
     else if(k==='study')N.study=o;
@@ -299,12 +307,14 @@ function vCal(){
   h+=`<div class="mhead"><h2>${MES[m-1]} ${y}</h2><button class="sbtn" data-mon="-1" aria-label="Mes anterior">‹</button><button class="sbtn" data-mon="1" aria-label="Mes siguiente">›</button></div>`;
   h+='<div class="grid">'+['L','M','X','J','V','S','D'].map(x=>`<div class="wd">${x}</div>`).join('');
   for(let i=0;i<42;i++){const d=addD(start,i);const evs=eventsOn(d);
-    const cls=['day',d.slice(0,7)!==UI.month?'out':'',d===t?'today':'',!showCycle()?'':S.days[d]?.period?'per':predicted(d,C)?'pred':fertile(d,C)?'fer':''].join(' ');
-    h+=`<button class="${cls}" data-day="${d}" aria-selected="${d===UI.sel}" aria-label="${fmt(d)}, ${evs.length} planes"><b>${pd(d).getDate()}</b><span class="dots">${evs.slice(0,6).map(e=>`<i style="background:${esc(evColor(e))}"></i>`).join('')}</span></button>`}
+    const bds=bdaysOn(d);const cls=['day',bds.length?'bd':'',d.slice(0,7)!==UI.month?'out':'',d===t?'today':'',!showCycle()?'':S.days[d]?.period?'per':predicted(d,C)?'pred':fertile(d,C)?'fer':''].join(' ');
+    h+=`<button class="${cls}" data-day="${d}" aria-selected="${d===UI.sel}" aria-label="${fmt(d)}, ${evs.length} planes"><b>${pd(d).getDate()}</b>${bds.length?`<span class="bdl">${esc(bds[0].name)}</span>`:''}<span class="dots">${evs.slice(0,6).map(e=>`<i style="background:${esc(evColor(e))}"></i>`).join('')}</span></button>`}
   h+='</div>';
   const evs=eventsOn(UI.sel);const dd=S.days[UI.sel];
   h+=`<div class="sec"><h3><span>${Fmt(UI.sel)}</span></h3>`;
-  h+=evs.length?evs.map(itemHTML).join(''):'<p class="empty">Nada apuntado este día. Pulsa + para añadir.</p>';
+  const bdd=bdaysOn(UI.sel);h+=bdd.map(b=>`<button class="item" data-bday="${esc(b.id)}" style="background:light-dark(#ffe08a,#5a4a10)"><span class="grow"><span class="t">Cumpleaños de ${esc(b.name)}</span>${b.year?`<br><span class="s">Cumple ${bdayAge(b,UI.sel)} años</span>`:''}</span></button>`).join('');
+  h+=evs.length?evs.map(itemHTML).join(''):(bdd.length?'':'<p class="empty">Nada apuntado este día. Pulsa + para añadir.</p>');
+  h+=`<button class="chip" id="addBday" style="margin-bottom:8px">+ Añadir cumpleaños</button>`;
   h+=`<button class="item" data-go="dia"><span class="bar" style="background:var(--teal)"></span><span class="grow"><span class="t">${dd?'Tu registro del día':'Registrar cómo ha ido el día'}</span><br><span class="s">${dd?daySummary(dd):'Sueño, deporte, ánimo, regla…'}</span></span><span aria-hidden="true">›</span></button></div>`;
   const up=[];for(let d=t,i=0;i<30;i++,d=addD(d,1))eventsOn(d,true).filter(e=>e.type==='examen'||e.type==='entrega').forEach(e=>up.push([d,e]));
   if(up.length)h+=`<div class="sec"><h3><span>Próximos exámenes y entregas</span></h3>${up.slice(0,6).map(([d,e])=>{const n=diffD(t,d);return `<button class="item" data-ev="${e.id}" data-d="${d}"><span class="bar" style="background:${esc(evColor(e))}"></span><span class="grow"><span class="t">${esc(e.title)}</span><br><span class="s">${fmtS(d)} · ${esc(sec(e.secId).name)}</span></span><span class="pill">${n===0?'Hoy':n===1?'Mañana':'En '+n+' días'}</span></button>`}).join('')}</div>`;
@@ -352,12 +362,14 @@ function vDia(){
   return h;
 }
 function vAmi(){
+  const nb=(S.bdays||[]).map(b=>[nextBday(b),b]).sort((a,b)=>a[0].localeCompare(b[0]));
+  let hb=`<div class="sec"><h3><span>Cumpleaños</span><button class="chip" id="addBday">+ Añadir</button></h3>${nb.length?nb.slice(0,8).map(([d,b])=>{const n=diffD(today(),d);return `<button class="item" data-bday="${esc(b.id)}"><span class="bar" style="background:#e0b000"></span><span class="grow"><span class="t">${esc(b.name)}</span><br><span class="s">${fmtS(d)}${b.year?' · cumple '+bdayAge(b,d):''}</span></span><span class="pill">${n===0?'¡Hoy!':n===1?'Mañana':'En '+n+' días'}</span></button>`}).join(''):'<p class="empty">Añade los cumples de tus amigos y se verán resaltados en el calendario.</p>'}</div>`;
   const qd=S.events.filter(e=>e.people?.length);const t=today();
   const cnt=id=>qd.filter(e=>e.people?.includes(id)).reduce((n,e)=>n+occList(e,e.date,t<e.date?e.date:t).length,0);
   let h=`<div class="sec" style="margin-top:0"><h3><span>Tus amigos</span><button class="chip" id="addP">+ Añadir</button></h3>`;
-  h+=S.people.length?S.people.map(p=>`<button class="item" data-person="${p.id}"><span class="bar" style="background:var(--teal)"></span><span class="grow"><span class="t">${esc(p.name)}</span><br><span class="s">${cnt(p.id)} quedadas apuntadas</span></span><span aria-hidden="true">›</span></button>`).join(''):'<p class="empty">Añade amigos aquí o al crear una quedada.</p>';
+  h+=S.people.length?peopleByRecent().map(p=>`<button class="item" data-person="${p.id}"><span class="bar" style="background:var(--teal)"></span><span class="grow"><span class="t">${esc(p.name)}</span><br><span class="s">${cnt(p.id)} quedadas apuntadas</span></span><span aria-hidden="true">›</span></button>`).join(''):'<p class="empty">Añade amigos aquí o al crear una quedada.</p>';
   if(S.people.length>1)h+=`<button class="btn ghost full" id="grpBtn">Ver días con un grupo de personas</button>`;
-  h+='</div>';
+  h+='</div>'+hb;
   const ps=S.events.filter(e=>e.type==='partido');
   if(ps.length){let w=0,l=0,dr=0;ps.forEach(e=>Object.values(e.occ||{}).forEach(o=>{if(o.out==='g')w++;else if(o.out==='p')l++;else if(o.out==='e')dr++}));
     h+=`<div class="sec"><h3><span>Tus partidos</span></h3><div class="kpis"><div class="kpi"><b>${w}</b><span>ganados</span></div><div class="kpi"><b>${dr}</b><span>empatados</span></div><div class="kpi"><b>${l}</b><span>perdidos</span></div></div><button class="btn ghost full" id="matchBtn" style="margin-top:8px">Ver todos los resultados</button></div>`}
@@ -430,8 +442,8 @@ function evForm(e,d){
   <div class="two"><label class="f"><span>Empieza</span><input id="eTime" type="time" value="${esc(e.time)}"></label><label class="f"><span>Acaba</span><input id="eEnd" type="time" value="${esc(e.end)}"></label></div>
   <label class="f" id="untilW" ${e.rep==='no'?'hidden':''}><span>Repetir hasta (opcional)</span><input id="eUntil" type="date" value="${esc(e.until||'')}"></label>
   <label class="f"><span>Apartado</span><select id="eSec">${opts(S.secs,e.secId)}</select></label>
-  <div class="f"><span style="display:block;font-size:14px;font-weight:700;margin-bottom:5px">¿Con quién? (opcional)</span><div class="seg" id="ePeople">${S.people.map(p=>`<button type="button" data-p="${p.id}" aria-pressed="${pp.has(p.id)}">${esc(p.name)}</button>`).join('')}</div>
-  <div class="rowf" style="margin-top:8px"><input id="eNewP" placeholder="Añadir amigo nuevo"><button type="button" class="btn ghost" id="eAddP">Añadir</button></div></div>
+  <div class="f"><span style="display:block;font-size:14px;font-weight:700;margin-bottom:5px">¿Con quién? (opcional)</span><div class="seg" id="ePeople">${peopleByRecent().map(p=>`<button type="button" data-p="${p.id}" aria-pressed="${pp.has(p.id)}">${esc(p.name)}</button>`).join('')}</div>
+  <div class="rowf" style="margin-top:8px"><input id="eNewP" placeholder="Añadir amigos: Ana, Lucía…"><button type="button" class="btn ghost" id="eAddP">Añadir</button></div></div>
   <label class="f"><span>Notas</span><textarea id="eNote">${esc(e.note||'')}</textarea></label>
   <button class="btn acc full" id="eSave">${isNew?'Añadir al calendario':'Guardar cambios'}</button>
   ${isNew?'':`<div class="two" style="margin-top:10px">${e.rep!=='no'?'<button class="btn danger" id="eSkip">Quitar solo este día</button>':''}<button class="btn danger" id="eDel" ${e.rep==='no'?'style="grid-column:1/-1"':''}>${e.rep!=='no'?'Borrar todos':'Borrar'}</button></div>`}`;
@@ -450,8 +462,8 @@ function evForm(e,d){
     g('eColC').oninput=()=>{picked=true;setCol(g('eColC').value)};
     g('eRep').onchange=()=>g('untilW').hidden=g('eRep').value==='no';
     g('ePeople').onclick=ev=>{const t=ev.target.closest('button');if(!t)return;const id=t.dataset.p;pp.has(id)?pp.delete(id):pp.add(id);t.setAttribute('aria-pressed',pp.has(id))};
-    g('eAddP').onclick=()=>{const n=g('eNewP').value.trim();if(!n)return;const p={id:'p_'+rid(),name:n};upsert('person',p);pp.add(p.id);
-      const bt=document.createElement('button');bt.type='button';bt.dataset.p=p.id;bt.setAttribute('aria-pressed','true');bt.textContent=n;g('ePeople').appendChild(bt);g('eNewP').value=''};
+    g('eAddP').onclick=()=>{const v=g('eNewP').value;if(!v.trim())return;addPeople(v).forEach(p=>{pp.add(p.id);let bt=g('ePeople').querySelector(`[data-p="${p.id}"]`);
+      if(!bt){bt=document.createElement('button');bt.type='button';bt.dataset.p=p.id;bt.textContent=p.name;g('ePeople').prepend(bt)}bt.setAttribute('aria-pressed','true')});g('eNewP').value=''};
     g('eSave').onclick=()=>{const t=g('eTitle').value.trim();if(!t){g('eTitle').focus();toast('Escribe qué es');return}
       const ty=detectType(t);
       Object.assign(e,{title:t,type:ty,color:color||PAL[S.events.length%PAL.length],date:g('eDate').value||e.date,time:g('eTime').value,end:g('eEnd').value,rep:g('eRep').value,until:g('eRep').value==='no'?'':g('eUntil').value,secId:g('eSec').value,people:[...pp],rival:ty==='partido'?g('eRival').value.trim():(e.rival||''),sport:ty==='entreno'?g('eSport').value.trim():(e.sport||''),note:g('eNote').value});
@@ -525,15 +537,13 @@ function pendingGrades(){const t=today();return (S.evals||[]).filter(v=>(v.grade
 const fmtG=n=>n==null?'—':(Math.round(n*100)/100).toString().replace('.',',');
 function vEst(){
   const st=S.study;
-  if(!st)return `<div class="card"><h3 style="font-size:22px;font-weight:800;margin-bottom:8px">Organiza tus estudios</h3><p style="margin:0 0 14px">Apunta tus asignaturas, exámenes y trabajos con sus fechas y notas. Te iré preguntando las notas que te falten.</p>
-  <div class="f"><span style="display:block;font-size:14px;font-weight:700;margin-bottom:5px">¿Dónde estudias?</span><div class="seg" data-seg="lvl"><button data-v="uni" aria-pressed="true">Universidad</button><button data-v="ins" aria-pressed="false">Instituto</button></div></div>
-  <div class="f" style="margin-top:12px"><span style="display:block;font-size:14px;font-weight:700;margin-bottom:5px">¿Cómo va tu curso?</span><div class="seg" data-seg="sys"><button data-v="cua" aria-pressed="true">Cuatrimestres</button><button data-v="tri" aria-pressed="false">Trimestres</button></div></div>
-  <button class="btn acc full" id="stStart" style="margin-top:16px">Empezar</button></div>`;
-  const P=PERIODS();const per=Math.min(UI.per??st.current??0,P.length-1);
+  if(!st)return `<div class="card"><h3 style="font-size:22px;font-weight:800;margin-bottom:8px">Organiza tus estudios</h3><p style="margin:0 0 14px">Apunta tus asignaturas, exámenes y trabajos con sus fechas y notas. Te iré preguntando las notas que te falten.</p><button class="btn acc full" id="stCfg">Empezar</button></div>`;
+  const P=PERIODS();const cp=curPeriod();const per=Math.min(UI.per??cp,P.length-1);const pp=st.periods?.[per];
   let h='';
   const pend=pendingGrades();
   h+=pend.map(v=>`<div class="ask"><b>¿Ya tienes la nota de ${esc(evalName(v))}?</b><div style="font-size:13px;opacity:.9;margin:2px 0 10px">${v.kind==='examen'?'Examen':'Trabajo'} del ${fmtS(v.date)}</div><div class="rowf"><input id="ag_${esc(v.id)}" type="number" inputmode="decimal" step="0.01" min="0" max="10" placeholder="Nota"><button class="btn" data-agrade="${esc(v.id)}">Guardar</button></div><button class="btn ghost full" data-alater="${esc(v.id)}" style="margin-top:8px;min-height:40px">Aún no la tengo, pregúntame la semana que viene</button></div>`).join('');
   h+=`<div class="chips">${P.map((n,i)=>`<button class="chip acc" data-per="${i}" aria-pressed="${i===per}">${n}</button>`).join('')}</div>`;
+  if(pp?.s&&pp?.e){const t=today();h+=`<p class="note" style="margin:0 0 10px">${t<pp.s?'Empieza el '+fmtS(pp.s)+' (en '+diffD(t,pp.s)+' días)':t>pp.e?'Terminó el '+fmtS(pp.e):'Del '+fmtS(pp.s)+' al '+fmtS(pp.e)+' · quedan '+diffD(t,pp.e)+' días'}</p>`}
   const subs=S.subjects.filter(x=>(x.period??0)===per);
   if(!subs.length)h+=`<p class="empty">Aún no tienes asignaturas en el ${P[per]}.</p>`;
   h+=subs.map(x=>{const s=subjStats(x.id);const list=s.list.slice().sort((a,b)=>(a.date||'9').localeCompare(b.date||'9'));
@@ -542,12 +552,12 @@ function vEst(){
     ${list.map(v=>`<button class="ev" data-eval="${esc(v.id)}"><span class="dot" style="background:${v.kind==='examen'?'#ff5fa2':'#7b61ff'}"></span><span class="grow"><b>${esc(v.title)}</b><br><span class="note">${v.kind==='examen'?'Examen':'Trabajo'}${v.date?' · '+fmtS(v.date):''} · ${v.weight!=null&&v.weight!==''?Math.round(s.w[v.id])+'%':'~'+Math.round(s.w[v.id])+'% (estimado)'}</span></span><span class="grade">${v.grade!=null&&v.grade!==''?fmtG(Number(v.grade)):(v.date&&v.date<=today()?'?':'')}</span></button>`).join('')}
     <div class="two" style="margin-top:8px"><button class="btn ghost" data-newev="examen" data-s="${esc(x.id)}">+ Examen</button><button class="btn ghost" data-newev="trabajo" data-s="${esc(x.id)}">+ Trabajo</button></div></div>`}).join('');
   h+=`<button class="btn acc full" id="addSubj">+ Añadir asignatura</button>`;
-  h+=`<p class="note" style="margin-top:14px">${st.level==='ins'?'Instituto':'Universidad'} · por ${st.system==='tri'?'trimestres':'cuatrimestres'} · <button class="chip" id="stCfg" style="min-height:32px;padding:4px 10px">Cambiar</button></p>`;
+  h+=`<p class="note" style="margin-top:14px">${st.level==='ins'?'Instituto':'Universidad'}${st.curso?' · '+esc(st.curso):''} · por ${st.system==='tri'?'trimestres':'cuatrimestres'} · <button class="chip" id="stCfg" style="min-height:32px;padding:4px 10px">Cambiar</button></p>`;
   h+=`<p class="note">Si no sabes cuánto cuenta algo, lo calculo yo: reparto lo que falta hasta el 100%, y un examen cuenta el doble que un trabajo.</p>`;
   return h;
 }
 function subjForm(x){
-  const isNew=!x;x=x||{id:'sj_'+rid(),name:'',color:SCOL[S.subjects.length%SCOL.length],period:UI.per??S.study?.current??0};
+  const isNew=!x;x=x||{id:'sj_'+rid(),name:'',color:SCOL[S.subjects.length%SCOL.length],period:UI.per??curPeriod()};
   const P=PERIODS();
   openD(isNew?'Nueva asignatura':'Asignatura',`<label class="f"><span>Nombre</span><input id="sjN" value="${esc(x.name)}" placeholder="Matemáticas"></label>
   <label class="f"><span>${S.study?.system==='tri'?'Trimestre':'Cuatrimestre'}</span><select id="sjP">${P.map((n,i)=>`<option value="${i}" ${i===(x.period??0)?'selected':''}>${n}</option>`).join('')}</select></label>
@@ -576,12 +586,33 @@ function evalForm(v,kind,sid){
     g('vX')&&(g('vX').onclick=()=>{remove('eval',v.id);closeD();render()});
   });
 }
+function acadStart(){const t=pd(today());return t.getMonth()>=8?t.getFullYear():t.getFullYear()-1}
+function defPeriods(sys){const y=acadStart(),Y=y+1;return sys==='tri'?[{s:y+'-09-10',e:y+'-12-22'},{s:Y+'-01-08',e:Y+'-03-27'},{s:Y+'-04-06',e:Y+'-06-20'}]:[{s:y+'-09-10',e:Y+'-01-31'},{s:Y+'-02-02',e:Y+'-06-15'}]}
+const CURSOS={uni:['1º','2º','3º','4º','5º','6º','Máster'],ins:['1º ESO','2º ESO','3º ESO','4º ESO','1º Bachillerato','2º Bachillerato','FP Grado Medio','FP Grado Superior']};
+function curPeriod(){const st=S.study;if(!st?.periods)return st?.current||0;const t=today();const i=st.periods.findIndex(p=>p.s<=t&&t<=p.e);if(i>=0)return i;const n=st.periods.findIndex(p=>t<p.s);return n>=0?n:st.periods.length-1}
+function stForm(){
+  const st=S.study||{level:'uni',system:'cua',curso:'1º'};let lvl=st.level||'uni',sys=st.system||'cua',per=st.periods||defPeriods(sys),edited=!!st.periods;
+  const segH=(id,opts,v)=>`<div class="seg" id="${id}">${opts.map(([k,n])=>`<button type="button" data-v="${k}" aria-pressed="${k===v}">${n}</button>`).join('')}</div>`;
+  const lab=t=>`<span style="display:block;font-size:14px;font-weight:700;margin-bottom:5px">${t}</span>`;
+  openD(S.study?'Tus estudios':'Organiza tus estudios',`<div class="f">${lab('¿Dónde estudias?')}${segH('sL',[['uni','Universidad'],['ins','Instituto']],lvl)}</div>
+  <label class="f" style="margin-top:12px"><span>¿En qué curso estás?</span><select id="sC"></select></label>
+  <div class="f">${lab('¿Cómo va tu curso?')}${segH('sS',[['cua','Cuatrimestres'],['tri','Trimestres']],sys)}</div>
+  <div id="sP" style="margin-top:12px"></div><p class="note">Son fechas aproximadas, cámbialas si en tu ${lvl==='ins'?'insti':'uni'} son otras.</p>
+  <button class="btn acc full" id="sOk" style="margin-top:8px">${S.study?'Guardar':'Empezar'}</button>`,b=>{
+    const g=id=>b.querySelector('#'+id);
+    const curso=()=>{const L=CURSOS[lvl];g('sC').innerHTML=L.map(c=>`<option ${c===st.curso?'selected':''}>${c}</option>`).join('')};
+    const pnames=()=>sys==='tri'?['1er trimestre','2º trimestre','3er trimestre']:['1er cuatrimestre','2º cuatrimestre'];
+    const drawP=()=>{g('sP').innerHTML=pnames().map((n,i)=>`<p style="font-weight:700;margin:6px 0">${n}</p><div class="two"><label class="f"><span>Empieza</span><input type="date" data-ps="${i}" value="${per[i]?.s||''}"></label><label class="f"><span>Acaba</span><input type="date" data-pe="${i}" value="${per[i]?.e||''}"></label></div>`).join('')};
+    curso();drawP();
+    g('sP').onchange=e=>{edited=true;const i=e.target.dataset.ps??e.target.dataset.pe;if(i==null)return;per[i]=per[i]||{};per[i][e.target.dataset.ps!=null?'s':'e']=e.target.value};
+    const seg=(id,fn)=>g(id).onclick=e=>{const t=e.target.closest('button');if(!t)return;g(id).querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===t));fn(t.dataset.v)};
+    seg('sL',v=>{lvl=v;curso();if(!edited){sys=v==='ins'?'tri':'cua';g('sS').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===sys));per=defPeriods(sys);drawP()}});
+    seg('sS',v=>{sys=v;if(!edited||per.length!==(v==='tri'?3:2)){per=defPeriods(v);edited=false}drawP()});
+    g('sOk').onclick=()=>{const n={id:'study',level:lvl,system:sys,curso:g('sC').value,periods:per.slice(0,sys==='tri'?3:2)};S.study=n;save('study',n);UI.per=null;closeD();render();toast('Guardado')};
+  });
+}
 function studyClick(b,D){
-  if(b.id==='stStart'||b.id==='stSave'){const pick=k=>document.querySelector(`[data-seg=${k}] [aria-pressed=true]`)?.dataset.v;
-    const st={id:'study',level:pick('lvl')||'uni',system:pick('sys')==='tri'?'tri':'cua',current:S.study?.current||0};S.study=st;save('study',st);closeD();render();return true}
-  if(b.id==='stCfg'){const st=S.study;openD('Tus estudios',`<div class="f"><span style="display:block;font-size:14px;font-weight:700;margin-bottom:5px">¿Dónde estudias?</span><div class="seg" data-seg="lvl"><button data-v="uni" aria-pressed="${st.level!=='ins'}">Universidad</button><button data-v="ins" aria-pressed="${st.level==='ins'}">Instituto</button></div></div>
-    <div class="f" style="margin-top:12px"><span style="display:block;font-size:14px;font-weight:700;margin-bottom:5px">¿Cómo va tu curso?</span><div class="seg" data-seg="sys"><button data-v="cua" aria-pressed="${st.system!=='tri'}">Cuatrimestres</button><button data-v="tri" aria-pressed="${st.system==='tri'}">Trimestres</button></div></div>
-    <button class="btn acc full" id="stSave" style="margin-top:16px">Guardar</button>`,bb=>{bb.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const sg=t.closest('[data-seg]');if(sg)sg.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===t));else if(t.id==='stSave')studyClick(t,t.dataset)})});return true}
+  if(b.id==='stCfg'){stForm();return true}
   if(D.per!=null){UI.per=Number(D.per);render();return true}
   if(b.id==='addSubj'){subjForm();return true}
   if(D.esubj){subjForm(S.subjects.find(x=>x.id===D.esubj));return true}
@@ -722,6 +753,43 @@ async function gotCode(code,meal){
 }
 dlg.addEventListener('close',()=>{scanStop&&scanStop();scanStop=null});
 
+/* ---------- cumpleaños ---------- */
+const bdaysOn=d=>{const x=pd(d);return (S.bdays||[]).filter(b=>b.month===x.getMonth()+1&&b.day===x.getDate())};
+function nextBday(b){const t=pd(today());let y=t.getFullYear();let d=new Date(y,b.month-1,b.day);if(d<t)d=new Date(y+1,b.month-1,b.day);return ds(d)}
+const bdayAge=(b,d)=>b.year?pd(d).getFullYear()-b.year:null;
+function bdayForm(b){
+  const isNew=!b;b=b||{id:'bd_'+rid(),name:'',day:pd(UI.sel).getDate(),month:pd(UI.sel).getMonth()+1,year:null};
+  const val=(b.year||2000)+'-'+pad(b.month)+'-'+pad(b.day);
+  openD(isNew?'Nuevo cumpleaños':'Cumpleaños',`<label class="f"><span>De quién</span><input id="bN" list="bPl" value="${esc(b.name)}" placeholder="Nombre"><datalist id="bPl">${S.people.map(p=>`<option value="${esc(p.name)}">`).join('')}</datalist></label>
+  <label class="f"><span>Fecha de nacimiento</span><input id="bD" type="date" value="${esc(val)}"></label>
+  <label class="rowf" style="margin:-4px 0 14px"><input type="checkbox" id="bY" ${b.year||isNew?'':'checked'}><span>No sé el año</span></label>
+  <button class="btn acc full" id="bS">Guardar</button>${isNew?'':'<button class="btn danger full" id="bX" style="margin-top:8px">Borrar</button>'}`,el=>{
+    const g=id=>el.querySelector('#'+id);
+    g('bS').onclick=()=>{const n=g('bN').value.trim();const v=g('bD').value;if(!n||!v){toast('Pon el nombre y la fecha');return}const x=pd(v);
+      upsert('bday',{...b,name:n,day:x.getDate(),month:x.getMonth()+1,year:g('bY').checked?null:x.getFullYear()});
+      if(!S.people.some(p=>noAcc(p.name)===noAcc(n)))upsert('person',{id:'p_'+rid(),name:n});closeD();render();toast('Cumpleaños guardado')};
+    g('bX')&&(g('bX').onclick=()=>{remove('bday',b.id);closeD();render()});
+  });
+}
+/* ---------- buscador ---------- */
+function nextOcc(e){const t=today();if(e.rep==='no'||!e.rep)return e.date;for(let d=t,i=0;i<400;i++,d=addD(d,1))if(occurs(e,d))return d;for(let d=addD(t,-1),i=0;i<400;i++,d=addD(d,-1))if(occurs(e,d))return d;return e.date}
+function searchAll(q){q=noAcc(q.trim());if(q.length<2)return[];const r=[];
+  S.events.forEach(e=>{const hay=noAcc([e.title,e.note,e.rival,e.sport,...(e.people||[]).map(p=>person(p).name),...Object.values(e.occ||{}).map(o=>o.rival)].join(' '));if(hay.includes(q)){const d=nextOcc(e);r.push({d,t:e.title,s:[e.people?.length?'con '+e.people.map(p=>person(p).name).join(', '):'',e.rival?'vs '+e.rival:'',e.rep&&e.rep!=='no'?'se repite':''].filter(Boolean).join(' · '),c:evColor(e)})}});
+  (S.evals||[]).forEach(v=>{if(v.date&&noAcc(evalName(v)).includes(q))r.push({d:v.date,t:evalName(v),s:v.kind==='examen'?'Examen':'Trabajo',c:subj(v.subjectId).color})});
+  (S.bdays||[]).forEach(b=>{if(noAcc(b.name).includes(q)||'cumple'.includes(q)&&q.length>3){const d=nextBday(b);r.push({d,t:'Cumpleaños de '+b.name,s:b.year?'cumple '+bdayAge(b,d):'',c:'#e0b000'})}});
+  return r.sort((a,b)=>a.d.localeCompare(b.d)).slice(0,60)}
+function searchD(){
+  openD('Buscar',`<input id="sQ" type="search" placeholder="Nombre de un plan o de una persona" autocomplete="off"><div id="sR" style="margin-top:12px"><p class="note">Busca un plan, un amigo, un rival o un cumpleaños y te llevo a ese día.</p></div>`,b=>{
+    const q=b.querySelector('#sQ'),R=b.querySelector('#sR');setTimeout(()=>q.focus(),50);
+    q.oninput=()=>{const r=searchAll(q.value);const t=today();R.innerHTML=q.value.trim().length<2?'':r.length?r.map(x=>`<button class="item" data-sgo="${x.d}"><span class="bar" style="background:${esc(x.c)}"></span><span class="grow"><span class="t">${esc(x.t)}</span><br><span class="s">${Fmt(x.d)}${x.d<t?' (pasado)':''}${x.s?' · '+esc(x.s):''}</span></span><span aria-hidden="true">›</span></button>`).join(''):'<p class="empty">No encuentro nada con eso.</p>'};
+    R.onclick=e=>{const t=e.target.closest('[data-sgo]');if(!t)return;UI.tab='cal';UI.sel=t.dataset.sgo;UI.month=UI.sel.slice(0,7);closeD();render()};
+  });
+}
+/* ---------- amigos: varios a la vez y recientes ---------- */
+const splitNames=s=>s.split(/,|;|\s+y\s+|\s+e\s+|\n/).map(x=>x.trim()).filter(Boolean);
+function addPeople(text){const out=[];splitNames(text).forEach(n=>{let p=S.people.find(x=>noAcc(x.name)===noAcc(n));if(!p){p={id:'p_'+rid(),name:n};upsert('person',p)}out.push(p)});return out}
+function peopleByRecent(){const last={};S.events.forEach(e=>(e.people||[]).forEach(id=>{if(!last[id]||e.date>last[id])last[id]=e.date}));return S.people.slice().sort((a,b)=>(last[b.id]||'').localeCompare(last[a.id]||'')||a.name.localeCompare(b.name))}
+
 /* ---------- compartir con amigos ---------- */
 let shareT=null;
 function pushShare(){if(!sb||!me)return;clearTimeout(shareT);shareT=setTimeout(()=>{
@@ -739,6 +807,7 @@ function friendView(id){
 
 /* ---------- eventos de la interfaz ---------- */
 $('nav').onclick=e=>{const b=e.target.closest('button');if(!b)return;UI.tab=b.dataset.t;render();$('app').scrollTop=0};
+$('searchBtn').onclick=()=>searchD();
 $('todayBtn').onclick=()=>{UI.sel=today();UI.month=today().slice(0,7);render()};
 $('fab').onclick=()=>UI.tab==='ami'?evForm({id:'e_'+rid(),title:'',type:'quedada',date:UI.sel,time:'',end:'',secId:(S.secs.find(s=>/vida/i.test(s.name))||S.secs[0])?.id,catId:S.cats.some(c=>c.id==='c_qd')?'c_qd':S.cats[0]?.id,rep:'no',people:[],occ:{},_new:1}):evForm(null,UI.sel);
 $('main').addEventListener('click',e=>{
@@ -763,7 +832,9 @@ $('main').addEventListener('click',e=>{
     setDay(UI.sel,{bed:g('fBed').value,wake:g('fWake').value,nap:segv('nap'),sleep:night!=null?night:(S.days[UI.sel]?.sleep??''),sport:g('fSport').value,sportType:g('fSportT').value.trim(),mood:segv('mood'),sore:segv('sore'),period:!!g('fPer')?.checked,flow:segv('flow'),sym:[...document.querySelectorAll('[data-multi=sym] [aria-pressed=true]')].map(x=>x.dataset.v),note:g('fNote').value,x});render();toast('Día guardado')}
   else if(D.person){const p=person(D.person);showDays('Días con '+p.name,[D.person]);
     const ed=document.createElement('button');ed.className='btn ghost full';ed.style.marginTop='12px';ed.textContent='Cambiar nombre o borrar';ed.onclick=()=>nameForm('Amigo',p.name,n=>upsert('person',{...p,name:n}),()=>remove('person',p.id));$('dB').appendChild(ed)}
-  else if(b.id==='addP')nameForm('Nuevo amigo','',n=>upsert('person',{id:'p_'+rid(),name:n}));
+  else if(b.id==='addP')openD('Añadir amigos',`<label class="f"><span>Nombres</span><input id="apN" placeholder="Ana, Lucía y Marta"></label><p class="note">Puedes poner varios separados por comas.</p><button class="btn acc full" id="apS">Añadir</button>`,bb=>{bb.querySelector('#apS').onclick=()=>{const v=bb.querySelector('#apN').value;if(!v.trim())return;const ps=addPeople(v);closeD();render();toast(ps.length>1?ps.length+' amigos añadidos':'Amigo añadido')}});
+  else if(b.id==='addBday')bdayForm();
+  else if(D.bday)bdayForm(S.bdays.find(x=>x.id===D.bday));
   else if(b.id==='grpBtn')openD('Elige el grupo',`<div class="seg" id="gP">${S.people.map(p=>`<button type="button" data-p="${p.id}" aria-pressed="false">${esc(p.name)}</button>`).join('')}</div><button class="btn acc full" id="gGo" style="margin-top:14px">Ver días</button>`,bb=>{
     bb.querySelector('#gP').onclick=ev=>{const t=ev.target.closest('button');if(t)t.setAttribute('aria-pressed',t.getAttribute('aria-pressed')!=='true')};
     bb.querySelector('#gGo').onclick=()=>{const ids=[...bb.querySelectorAll('#gP [aria-pressed=true]')].map(x=>x.dataset.p);if(!ids.length)return;showDays('Días con '+ids.map(i=>person(i).name).join(', '),ids)}})
@@ -781,8 +852,8 @@ $('main').addEventListener('click',e=>{
     openD('Tu código',`<p class="note">Copia este código y pégalo en "Pegar un código" en otro dispositivo.</p><textarea readonly id="cT" style="min-height:140px;font-size:12px">${esc(code)}</textarea><button class="btn acc full" id="cC" style="margin-top:8px">Copiar</button>`,bb=>{bb.querySelector('#cC').onclick=async()=>{try{await navigator.clipboard.writeText(code);toast('Copiado')}catch{bb.querySelector('#cT').select();toast('Selecciona y copia')}}})}
   else if(b.id==='impBtn')openD('Pegar código',`<p class="note">Esto sustituye lo que tienes ahora por los datos del código.</p><textarea id="iT" style="min-height:140px;font-size:12px"></textarea><button class="btn acc full" id="iS" style="margin-top:8px">Cargar mis datos</button>`,bb=>{bb.querySelector('#iS').onclick=()=>{try{const N=JSON.parse(decodeURIComponent(escape(atob(bb.querySelector('#iT').value.trim()))));if(!N.events||!N.secs)throw 0;
       {Object.keys(M).forEach(id=>put(id,null));}if(0){S.events.forEach(x=>put(x.id,null));S.people.forEach(x=>put(x.id,null));S.cats.forEach(x=>put(x.id,null));S.secs.forEach(x=>put(x.id,null));S.fields.forEach(x=>put(x.id,null));Object.keys(S.days).forEach(d=>put('day_'+d,null))}
-      S=Object.assign({secs:[],cats:[],people:[],events:[],days:{},fields:[],subjects:[],evals:[],study:null,foods:[],meals:[],mprof:null},N);delete S.init;S.init=false;ensureInit();
-      S.people.forEach(x=>put(x.id,{kind:'person',...x}));S.events.forEach(x=>put(x.id,{kind:'event',...x}));S.fields.forEach(x=>put(x.id,{kind:'field',...x}));Object.values(S.days).forEach(x=>put('day_'+x.date,{kind:'day',...x}));S.subjects.forEach(x=>put(x.id,{kind:'subject',...x}));S.evals.forEach(x=>put(x.id,{kind:'eval',...x}));if(S.study)put('study',{kind:'study',...S.study});S.foods.forEach(x=>put(x.id,{kind:'food',...x}));S.meals.forEach(x=>put(x.id,{kind:'meal',...x}));if(S.mprof)put('mprof',{kind:'mprof',...S.mprof});
+      S=Object.assign({secs:[],cats:[],people:[],events:[],days:{},fields:[],subjects:[],evals:[],study:null,foods:[],meals:[],mprof:null,bdays:[]},N);delete S.init;S.init=false;ensureInit();
+      S.people.forEach(x=>put(x.id,{kind:'person',...x}));S.events.forEach(x=>put(x.id,{kind:'event',...x}));S.fields.forEach(x=>put(x.id,{kind:'field',...x}));Object.values(S.days).forEach(x=>put('day_'+x.date,{kind:'day',...x}));S.subjects.forEach(x=>put(x.id,{kind:'subject',...x}));S.evals.forEach(x=>put(x.id,{kind:'eval',...x}));if(S.study)put('study',{kind:'study',...S.study});S.foods.forEach(x=>put(x.id,{kind:'food',...x}));S.meals.forEach(x=>put(x.id,{kind:'meal',...x}));if(S.mprof)put('mprof',{kind:'mprof',...S.mprof});S.bdays.forEach(x=>put(x.id,{kind:'bday',...x}));
       saveLocal();closeD();render();toast('Datos cargados')}catch{toast('Ese código no es válido')}}})
 });
 $('main').addEventListener('change',e=>{const s=e.target.dataset?.share;if(!s)return;UI.share=e.target.checked?[...new Set([...UI.share,s])]:UI.share.filter(x=>x!==s);savePrefs();toast('Compartido actualizado')});
